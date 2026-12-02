@@ -463,6 +463,9 @@ Rectangle {
             font.family: card.fontFamily
             font.pixelSize: card.textPx("elapsed")
             font.features: { "tnum": 1 }
+            // long tracks ("123:45") shrink to fit the box instead of running onto the bar
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: 6
         }
     }
     Placed {
@@ -477,6 +480,9 @@ Rectangle {
             font.family: card.fontFamily
             font.pixelSize: card.textPx("total")
             font.features: { "tnum": 1 }
+            // long tracks ("123:45") shrink to fit the box instead of running onto the bar
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: 6
         }
     }
     // the bar; click or drag it to seek when the player allows
