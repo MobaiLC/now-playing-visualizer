@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import QtQuick
-import QtQuick.Layouts
 import QtQuick.Effects
 import org.kde.kirigami as Kirigami
 import "theme.js" as Theme
 import "players.js" as Players
+import "layouts.js" as Layouts
 
 // The now-playing card: cover, song info, progress, controls and bars. Pure
 // view: everything comes in through properties and every user action goes
@@ -39,30 +39,23 @@ Rectangle {
     readonly property string fontFamily: (cfg.font && cfg.font.family) || Kirigami.Theme.defaultFont.family
 
     // ---- layout ---------------------------------------------------------------
-    // Sizes are computed from the card itself, not from its children, so the
-    // layout never feeds back into itself.
+    // Every element sits at its rect from layouts.js: fractions of the inner
+    // area (the card minus panel.padding), drawn in Layouts.ELEMENTS order.
+    // Sizes come from the card itself, never from its children.
     readonly property real pad: panelCfg.padding
-    readonly property real gap: panelCfg.spacing
     readonly property real innerW: Math.max(0, width - 2 * pad)
     readonly property real innerH: Math.max(0, height - 2 * pad)
-    readonly property string mode: {
-        const m = (cfg.layout && cfg.layout.mode) || "auto";
-        if (m !== "auto")
-            return m;
-        if (height < Kirigami.Units.gridUnit * 4.5)
-            return "compact";
-        return width / Math.max(1, height) < 1.3 ? "vertical" : "horizontal";
+    // with nothing playing the header is hidden and the song block re-centres
+    readonly property var layoutResult: Layouts.resolve(
+        media ? cfg : Object.assign({}, cfg, { header: Object.assign({}, cfg.header, { show: false }) }),
+        innerW, innerH, Kirigami.Units.gridUnit)
+    readonly property var rects: layoutResult.rects
+    readonly property var shown: layoutResult.visible
+    readonly property var coverSq: Layouts.coverSquare(rects.cover, innerW, innerH)
+
+    function textPx(id) {
+        return Math.round(Layouts.textPx(rects[id], innerH));
     }
-    readonly property bool barsShown: barsCfg.show === true
-    readonly property real barsShare: barsShown ? barsCfg.areaRatio : 0
-    readonly property bool headerShown: cfg.header.show && mode !== "compact" && media !== null
-    readonly property real headerH: headerShown ? cfg.header.size * 1.4 + 8 : 0
-    // the song block: everything except the bars
-    readonly property real infoW: mode === "vertical" ? innerW : (innerW - (barsShown ? gap : 0)) * (1 - barsShare)
-    readonly property real infoH: mode === "vertical" ? (innerH - (barsShown ? gap : 0)) * (1 - barsShare) - headerH : innerH - headerH
-    readonly property real coverSide: !cfg.cover.show ? 0
-        : mode === "compact" ? innerH
-        : Math.max(0, Math.min(infoH, infoW * 0.4))
 
     // ---- helpers --------------------------------------------------------------
     // background-only opacity, the song info stays fully visible
@@ -156,6 +149,8 @@ Rectangle {
         Text {
             id: label
             width: mq.scrolling ? implicitWidth : mq.width
+            height: mq.height
+            verticalAlignment: Text.AlignVCenter
             // titles come from any MPRIS player: never render them as HTML
             textFormat: Text.PlainText
             elide: mq.scrolling ? Text.ElideNone : Text.ElideRight
@@ -297,292 +292,292 @@ Rectangle {
             color: card.fade(card.bgColor, card.panelCfg.coverDim)
         }
     }
-
     // ---- content ------------------------------------------------------------------
-    GridLayout {
-        anchors.fill: parent
-        anchors.margins: card.pad
-        columnSpacing: card.gap
-        rowSpacing: card.gap
-        flow: card.mode === "vertical" ? GridLayout.TopToBottom : GridLayout.LeftToRight
-        layoutDirection: card.barsCfg.side === "left" && card.mode !== "vertical" ? Qt.RightToLeft : Qt.LeftToRight
-        columns: card.mode === "vertical" ? 1 : 2
-        rows: card.mode === "vertical" ? 2 : 1
+    // One item per element at its rect; declared in Layouts.ELEMENTS order, so
+    // later ones draw on top.
+    component Placed: Item {
+        property string element
+        readonly property var rect: card.rects[element]
+        objectName: "el_" + element
+        x: card.pad + rect[0] * card.innerW
+        y: card.pad + rect[1] * card.innerH
+        width: rect[2] * card.innerW
+        height: rect[3] * card.innerH
+        visible: card.shown[element]
+    }
 
-        // song block
-        ColumnLayout {
-            Layout.preferredWidth: card.infoW
-            Layout.maximumWidth: card.infoW
-            Layout.preferredHeight: card.infoH + card.headerH
-            Layout.fillHeight: card.mode !== "vertical"
-            spacing: 8
-
-            Text {
-                Layout.fillWidth: true
-                visible: card.headerShown
-                text: card.fillTemplate(card.cfg.header.text || card.listeningText)
-                textFormat: Text.PlainText
-                color: card.headerColor
-                font.family: card.fontFamily
-                font.pixelSize: card.cfg.header.size
-                elide: Text.ElideRight
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                spacing: card.mode === "compact" ? 10 : 12
-
-                Item {
-                    id: coverBox
-                    visible: card.coverSide > 0
-                    Layout.alignment: Qt.AlignVCenter
-                    Layout.preferredWidth: card.coverSide
-                    Layout.preferredHeight: card.coverSide
-
-                    Image {
-                        id: cover
-                        anchors.fill: parent
-                        source: card.artUrl
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
-                        sourceSize.width: 256
-                        sourceSize.height: 256
-                        visible: false
-                    }
-                    Kirigami.ImageColors {
-                        id: coverPalette
-                        // most vivid colours first
-                        readonly property var colors: palette
-                            .map(p => p.color)
-                            .sort((x, y) => (y.hsvSaturation * y.hsvValue) - (x.hsvSaturation * x.hsvValue))
-                            .map(c => c.toString())
-                        source: coverFx
-                    }
-                    Timer {
-                        // let the masked cover render before sampling it
-                        id: paletteDelay
-                        interval: 400
-                        onTriggered: coverPalette.update()
-                    }
-                    Connections {
-                        target: cover
-                        function onStatusChanged() {
-                            if (cover.status === Image.Ready)
-                                paletteDelay.restart();
-                        }
-                    }
-                    Rectangle {
-                        id: coverMask
-                        anchors.fill: parent
-                        radius: card.cfg.cover.radius
-                        visible: false
-                        layer.enabled: true
-                        layer.smooth: true
-                    }
-                    MultiEffect {
-                        id: coverFx
-                        anchors.fill: parent
-                        source: cover
-                        visible: cover.status === Image.Ready
-                        maskEnabled: true
-                        maskSource: coverMask
-                        maskThresholdMin: 0.5
-                        maskSpreadAtMin: 1.0
-                    }
-                    Rectangle {
-                        anchors.fill: parent
-                        visible: cover.status !== Image.Ready
-                        radius: coverMask.radius
-                        color: "#14ffffff"  // Qt colour format: #AARRGGBB
-                        Kirigami.Icon {
-                            anchors.centerIn: parent
-                            width: parent.width * 0.45
-                            height: width
-                            source: "media-optical-audio"
-                            opacity: 0.6
-                        }
-                    }
-
-                    // controls over the cover, shown on hover
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: coverMask.radius
-                        color: "#8c000000"
-                        opacity: card.controlsVisible && card.coverSide >= Kirigami.Units.gridUnit * 3 ? 1 : 0
-                        visible: opacity > 0
-                        Behavior on opacity {
-                            NumberAnimation { duration: 150 }
-                        }
-                        // shuffle and repeat go on a smaller second row: five
-                        // buttons don't fit across a small cover
-                        Column {
-                            anchors.centerIn: parent
-                            spacing: overlayControls.size * 0.3
-                            Controls {
-                                id: overlayControls
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                size: Math.max(Kirigami.Units.iconSizes.small, card.coverSide * 0.2)
-                            }
-                            ExtraControls {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                size: overlayControls.size * 0.75
-                            }
-                        }
-                    }
-                    HoverHandler {
-                        enabled: card.can("canRaise")
-                        cursorShape: Qt.PointingHandCursor
-                    }
-                    TapHandler {
-                        // a click on the cover brings the player's window forward,
-                        // unless it landed on one of the controls above it
-                        enabled: card.can("canRaise") && !card.controlsVisible
-                        onTapped: card.action("raise", null)
-                    }
-                }
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    spacing: 2
-
-                    Item { Layout.fillHeight: true }
-                    MarqueeText {
-                        Layout.fillWidth: true
-                        text: card.media ? card.media.track : card.nothingPlayingText
-                        color: card.titleColor
-                        font.pixelSize: card.cfg.title.size
-                        font.bold: card.cfg.title.bold
-                    }
-                    MarqueeText {
-                        Layout.fillWidth: true
-                        visible: text !== ""
-                        text: card.media?.artist ?? ""
-                        color: card.subtitleColor
-                        font.pixelSize: card.cfg.subtitle.size
-                    }
-                    Text {
-                        Layout.fillWidth: true
-                        visible: card.cfg.subtitle.showAlbum && text !== "" && card.mode !== "compact"
-                        text: card.media?.album ?? ""
-                        textFormat: Text.PlainText
-                        color: card.subtitleColor
-                        font.family: card.fontFamily
-                        font.pixelSize: card.cfg.subtitle.size
-                        elide: Text.ElideRight
-                    }
-                    // controls in the text column when the cover is hidden or too small
-                    Row {
-                        visible: card.controlsVisible && card.mode !== "compact" && card.coverSide < Kirigami.Units.gridUnit * 3
-                        spacing: Kirigami.Units.iconSizes.small * 0.8
-                        Controls {
-                            size: Kirigami.Units.iconSizes.small
-                        }
-                        ExtraControls {
-                            anchors.verticalCenter: parent.verticalCenter
-                            size: Kirigami.Units.iconSizes.small
-                        }
-                    }
-                    Item { Layout.preferredHeight: 4 }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        visible: card.cfg.progress.show && card.showProgress && card.mode !== "compact"
-                        spacing: 8
-
-                        Text {
-                            visible: card.cfg.progress.showTimes
-                            text: card.fmt(seek.pressed ? seek.previewMs : card.positionMs)
-                            color: card.timeColor
-                            font.family: card.fontFamily
-                            font.pixelSize: card.cfg.progress.timeSize
-                            font.features: { "tnum": 1 }
-                        }
-                        // the bar; click or drag it to seek when the player allows
-                        Item {
-                            id: progress
-                            Layout.fillWidth: true
-                            implicitHeight: Math.max(card.cfg.progress.height, 12)
-                            readonly property real shownMs: seek.pressed ? seek.previewMs : card.positionMs
-                            Rectangle {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: parent.width
-                                height: card.cfg.progress.height
-                                radius: height / 2
-                                color: card.trackColor
-                                Rectangle {
-                                    width: card.lengthMs > 0 ? parent.width * progress.shownMs / card.lengthMs : 0
-                                    height: parent.height
-                                    radius: parent.radius
-                                    color: card.progressColor
-                                }
-                            }
-                            Rectangle {
-                                // knob, only while it can be used
-                                visible: seek.enabled && (seek.containsMouse || seek.pressed)
-                                width: Math.max(8, card.cfg.progress.height * 3)
-                                height: width
-                                radius: width / 2
-                                color: card.progressColor
-                                anchors.verticalCenter: parent.verticalCenter
-                                x: (card.lengthMs > 0 ? parent.width * progress.shownMs / card.lengthMs : 0) - width / 2
-                            }
-                            MouseArea {
-                                id: seek
-                                anchors.fill: parent
-                                enabled: card.can("canSeek") && card.lengthMs > 0
-                                hoverEnabled: true
-                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                property real previewMs: 0
-                                function msAt(x) {
-                                    return Math.max(0, Math.min(1, x / width)) * card.lengthMs;
-                                }
-                                onPressed: mouse => previewMs = msAt(mouse.x)
-                                onPositionChanged: mouse => {
-                                    if (pressed)
-                                        previewMs = msAt(mouse.x);
-                                }
-                                onReleased: mouse => card.action("seek", Math.round(msAt(mouse.x) * 1000))
-                            }
-                        }
-                        Text {
-                            visible: card.cfg.progress.showTimes
-                            text: card.fmt(card.lengthMs)
-                            color: card.timeColor
-                            font.family: card.fontFamily
-                            font.pixelSize: card.cfg.progress.timeSize
-                            font.features: { "tnum": 1 }
-                        }
-                    }
-                    Item { Layout.fillHeight: true }
-                }
-
-                // compact cards have no room under the title: controls sit beside it
-                Row {
-                    visible: card.controlsVisible && card.mode === "compact"
-                    Layout.alignment: Qt.AlignVCenter
-                    spacing: Kirigami.Units.iconSizes.small * 0.8
-                    Controls {
-                        size: Kirigami.Units.iconSizes.small
-                    }
-                    ExtraControls {
-                        anchors.verticalCenter: parent.verticalCenter
-                        size: Kirigami.Units.iconSizes.small
-                    }
-                }
-            }
-        }
-
+    Placed {
+        element: "bars"
         Bars {
-            visible: card.barsShown
+            anchors.fill: parent
             cfg: card.barsCfg
             targets: card.barValues
             live: card.liveBars
             coverColors: coverPalette.colors
             accentColor: Kirigami.Theme.highlightColor
-            Layout.fillWidth: true
-            Layout.fillHeight: true
+        }
+    }
+
+    // the cover keeps a square image, centred in its rect
+    Item {
+        id: coverBox
+        objectName: "el_cover"
+        visible: card.shown.cover
+        x: card.pad + card.coverSq[0]
+        y: card.pad + card.coverSq[1]
+        width: card.coverSq[2]
+        height: width
+
+        Image {
+            id: cover
+            anchors.fill: parent
+            source: card.artUrl
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            sourceSize.width: 256
+            sourceSize.height: 256
+            visible: false
+        }
+        Kirigami.ImageColors {
+            id: coverPalette
+            // most vivid colours first
+            readonly property var colors: palette
+                .map(p => p.color)
+                .sort((x, y) => (y.hsvSaturation * y.hsvValue) - (x.hsvSaturation * x.hsvValue))
+                .map(c => c.toString())
+            source: coverFx
+        }
+        Timer {
+            // let the masked cover render before sampling it
+            id: paletteDelay
+            interval: 400
+            onTriggered: coverPalette.update()
+        }
+        Connections {
+            target: cover
+            function onStatusChanged() {
+                if (cover.status === Image.Ready)
+                    paletteDelay.restart();
+            }
+        }
+        Rectangle {
+            id: coverMask
+            anchors.fill: parent
+            radius: card.cfg.cover.radius
+            visible: false
+            layer.enabled: true
+            layer.smooth: true
+        }
+        MultiEffect {
+            id: coverFx
+            anchors.fill: parent
+            source: cover
+            visible: cover.status === Image.Ready
+            maskEnabled: true
+            maskSource: coverMask
+            maskThresholdMin: 0.5
+            maskSpreadAtMin: 1.0
+        }
+        Rectangle {
+            anchors.fill: parent
+            visible: cover.status !== Image.Ready
+            radius: coverMask.radius
+            color: "#14ffffff"  // Qt colour format: #AARRGGBB
+            Kirigami.Icon {
+                anchors.centerIn: parent
+                width: parent.width * 0.45
+                height: width
+                source: "media-optical-audio"
+                opacity: 0.6
+            }
+        }
+        HoverHandler {
+            enabled: card.can("canRaise")
+            cursorShape: Qt.PointingHandCursor
+        }
+        TapHandler {
+            // a click on the cover brings the player's window forward,
+            // unless it landed on one of the controls above it
+            enabled: card.can("canRaise") && !card.controlsVisible
+            onTapped: card.action("raise", null)
+        }
+    }
+
+    Placed {
+        element: "header"
+        Text {
+            anchors.fill: parent
+            verticalAlignment: Text.AlignVCenter
+            text: card.fillTemplate(card.cfg.header.text || card.listeningText)
+            textFormat: Text.PlainText
+            color: card.headerColor
+            font.family: card.fontFamily
+            font.pixelSize: card.textPx("header")
+            elide: Text.ElideRight
+        }
+    }
+    Placed {
+        element: "title"
+        MarqueeText {
+            anchors.fill: parent
+            text: card.media ? card.media.track : card.nothingPlayingText
+            color: card.titleColor
+            font.pixelSize: card.textPx("title")
+            font.bold: card.cfg.title.bold
+        }
+    }
+    Placed {
+        element: "artist"
+        visible: card.shown.artist && artist.text !== ""
+        MarqueeText {
+            id: artist
+            anchors.fill: parent
+            text: card.media?.artist ?? ""
+            color: card.subtitleColor
+            font.pixelSize: card.textPx("artist")
+        }
+    }
+    Placed {
+        element: "album"
+        visible: card.shown.album && album.text !== ""
+        Text {
+            id: album
+            anchors.fill: parent
+            verticalAlignment: Text.AlignVCenter
+            text: card.media?.album ?? ""
+            textFormat: Text.PlainText
+            color: card.subtitleColor
+            font.family: card.fontFamily
+            font.pixelSize: card.textPx("album")
+            elide: Text.ElideRight
+        }
+    }
+    Placed {
+        element: "elapsed"
+        visible: card.shown.elapsed && card.showProgress
+        Text {
+            anchors.fill: parent
+            verticalAlignment: Text.AlignVCenter
+            text: card.fmt(progress.shownMs)
+            color: card.timeColor
+            font.family: card.fontFamily
+            font.pixelSize: card.textPx("elapsed")
+            font.features: { "tnum": 1 }
+        }
+    }
+    Placed {
+        element: "total"
+        visible: card.shown.total && card.showProgress
+        Text {
+            anchors.fill: parent
+            verticalAlignment: Text.AlignVCenter
+            horizontalAlignment: Text.AlignRight
+            text: card.fmt(card.lengthMs)
+            color: card.timeColor
+            font.family: card.fontFamily
+            font.pixelSize: card.textPx("total")
+            font.features: { "tnum": 1 }
+        }
+    }
+    // the bar; click or drag it to seek when the player allows
+    Placed {
+        id: progress
+        element: "progress"
+        visible: card.shown.progress && card.showProgress
+        readonly property real shownMs: seek.pressed ? seek.previewMs : card.positionMs
+        Rectangle {
+            anchors.verticalCenter: parent.verticalCenter
+            width: parent.width
+            height: card.cfg.progress.height
+            radius: height / 2
+            color: card.trackColor
+            Rectangle {
+                width: card.lengthMs > 0 ? parent.width * progress.shownMs / card.lengthMs : 0
+                height: parent.height
+                radius: parent.radius
+                color: card.progressColor
+            }
+        }
+        Rectangle {
+            // knob, only while it can be used
+            visible: seek.enabled && (seek.containsMouse || seek.pressed)
+            width: Math.max(8, card.cfg.progress.height * 3)
+            height: width
+            radius: width / 2
+            color: card.progressColor
+            anchors.verticalCenter: parent.verticalCenter
+            x: (card.lengthMs > 0 ? parent.width * progress.shownMs / card.lengthMs : 0) - width / 2
+        }
+        MouseArea {
+            id: seek
+            // at least 12 px tall to grab, as before
+            anchors.verticalCenter: parent.verticalCenter
+            width: parent.width
+            height: Math.max(parent.height, 12)
+            enabled: card.can("canSeek") && card.lengthMs > 0
+            hoverEnabled: true
+            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+            property real previewMs: 0
+            function msAt(x) {
+                return Math.max(0, Math.min(1, x / width)) * card.lengthMs;
+            }
+            onPressed: mouse => previewMs = msAt(mouse.x)
+            onPositionChanged: mouse => {
+                if (pressed)
+                    previewMs = msAt(mouse.x);
+            }
+            onReleased: mouse => card.action("seek", Math.round(msAt(mouse.x) * 1000))
+        }
+    }
+
+    // A box big enough for it (templates: the cover's square) gets the
+    // buttons over a dimmed square, as on the cover; a smaller one gets them
+    // in one row (templates: the text column, or beside the title in compact).
+    Placed {
+        id: controlsBox
+        element: "controls"
+        readonly property real side: Math.min(width, height)
+        readonly property bool overlay: side >= Kirigami.Units.gridUnit * 3
+        Rectangle {
+            anchors.centerIn: parent
+            width: controlsBox.side
+            height: width
+            radius: card.cfg.cover.radius
+            color: "#8c000000"
+            opacity: card.controlsVisible && controlsBox.overlay ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity {
+                NumberAnimation { duration: 150 }
+            }
+            // shuffle and repeat go on a smaller second row: five
+            // buttons don't fit across a small cover
+            Column {
+                anchors.centerIn: parent
+                spacing: overlayControls.size * 0.3
+                Controls {
+                    id: overlayControls
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    size: Math.max(Kirigami.Units.iconSizes.small, controlsBox.side * 0.2)
+                }
+                ExtraControls {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    size: overlayControls.size * 0.75
+                }
+            }
+        }
+        Row {
+            visible: card.controlsVisible && !controlsBox.overlay
+            anchors.verticalCenter: parent.verticalCenter
+            // compact: at the card's end, beside the title, as before
+            x: card.layoutResult.mode === "compact" ? parent.width - width : 0
+            spacing: Kirigami.Units.iconSizes.small * 0.8
+            Controls {
+                size: Kirigami.Units.iconSizes.small
+            }
+            ExtraControls {
+                anchors.verticalCenter: parent.verticalCenter
+                size: Kirigami.Units.iconSizes.small
+            }
         }
     }
 }
