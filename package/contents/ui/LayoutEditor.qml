@@ -55,6 +55,17 @@ ColumnLayout {
     function moveSelected(dx, dy, snap) {
         edit(Edit.move(dragBase || rects, selected, dx, dy, snap !== false));
     }
+    // element a press on box `id` at (px, py) in card px selects: the selected
+    // one keeps it; otherwise anything beats controls, whose template rect
+    // sits on the cover
+    function pick(id, px, py) {
+        if (id === selected || id !== "controls")
+            return id;
+        const fx = (px - pad) / innerW, fy = (py - pad) / innerH;
+        return Layouts.ELEMENTS.find(k => k !== "controls" && result.visible[k]
+            && fx >= rects[k][0] && fx <= rects[k][0] + rects[k][2]
+            && fy >= rects[k][1] && fy <= rects[k][1] + rects[k][3]) || id;
+    }
     function resizeSelected(corner, dx, dy, snap) {
         edit(Edit.resize(dragBase || rects, selected, corner, dx, dy, snap !== false));
     }
@@ -153,6 +164,8 @@ ColumnLayout {
                         required property string modelData
                         readonly property var r: editor.rects[modelData]
                         readonly property bool current: editor.selected === modelData
+                        objectName: "box_" + modelData
+                        z: current ? 1 : 0
                         visible: editor.result.visible[modelData]
                         x: editor.pad + r[0] * editor.innerW
                         y: editor.pad + r[1] * editor.innerH
@@ -167,10 +180,8 @@ ColumnLayout {
                             innerW: editor.innerW
                             innerH: editor.innerH
                             cursorShape: Qt.SizeAllCursor
-                            onBegun: {
-                                editor.selected = parent.modelData;
-                                editor.dragBase = editor.rects;
-                            }
+                            onPicked: (x, y) => editor.selected = editor.pick(parent.modelData, x, y)
+                            onBegun: editor.dragBase = editor.rects
                             onDragged: (dx, dy, snap) => editor.moveSelected(dx, dy, snap)
                             onEnded: editor.dragBase = null
                         }
@@ -183,6 +194,7 @@ ColumnLayout {
                     delegate: Rectangle {
                         required property string modelData
                         readonly property var r: editor.rects[editor.selected]
+                        z: 2
                         width: editor.gu * 0.6 / editor.k
                         height: width
                         radius: width / 4
@@ -208,21 +220,35 @@ ColumnLayout {
         }
     }
 
-    // reports the drag from the press point, in fractions of the inner card;
-    // Shift held: no snapping. (An inline component can't see editor's ids.)
+    // picked: the press point in `space`. A drag starts (begun) only past the
+    // platform's drag distance, so a click never moves anything; dragged gives
+    // the offset from the press point in fractions of the inner card, Shift
+    // held: no snapping. (An inline component can't see editor's ids.)
     component DragArea: MouseArea {
         property Item space
         property real innerW: 1
         property real innerH: 1
         property point start
+        property point startScene
+        property bool dragging: false
+        signal picked(real x, real y)
         signal begun()
         signal dragged(real dx, real dy, bool snap)
         signal ended()
         onPressed: mouse => {
             start = mapToItem(space, mouse.x, mouse.y);
-            begun();
+            startScene = mapToItem(null, mouse.x, mouse.y);
+            dragging = false;
+            picked(start.x, start.y);
         }
         onPositionChanged: mouse => {
+            const q = mapToItem(null, mouse.x, mouse.y);
+            if (!dragging) {
+                if (Math.hypot(q.x - startScene.x, q.y - startScene.y) < Qt.styleHints.startDragDistance)
+                    return;
+                dragging = true;
+                begun();
+            }
             const p = mapToItem(space, mouse.x, mouse.y);
             dragged((p.x - start.x) / innerW, (p.y - start.y) / innerH, !(mouse.modifiers & Qt.ShiftModifier));
         }

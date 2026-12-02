@@ -8,6 +8,7 @@ import "../../package/contents/settings/flow.js" as Flow
 // The standalone settings window's Cancel / Apply / OK / close logic.
 TestCase {
     name: "SettingsFlow"
+    when: windowShown
 
     function test_ok_waits_for_ack() {
         const s = Flow.next("idle", "ok", true);
@@ -72,7 +73,9 @@ TestCase {
         if (c.status === Component.Error && /module "[^"]+" (is not installed|plugin "[^"]+" not found)/.test(c.errorString()))
             skip(c.errorString().trim());
         verify(c.status === Component.Ready, c.errorString());
-        const page = createTemporaryObject(c, this, { commandLine: ["qml", "--port", "bad"], tab: "layout", width: 800 });
+        // on the window's root: TestCase itself is invisible, so it gets no mouse
+        // events; narrow, so the preview fits in the 200 px test window
+        const page = createTemporaryObject(c, parent, { commandLine: ["qml", "--port", "bad"], tab: "layout", width: 300 });
         page.d = {
             layout: {
                 mode: mode,
@@ -129,5 +132,47 @@ TestCase {
         for (const id of ["header", "album", "progress", "elapsed", "total"])
             compare(p[id + ".show"], false, id);
         verify(!("title.show" in p));
+    }
+
+    function box(t, id) {
+        const b = findChild(t.page, "box_" + id);
+        verify(b, "no box for " + id);
+        return b;
+    }
+
+    // in horizontal the controls' rect is the cover's centre square
+    function test_press_on_cover_selects_cover_not_controls() {
+        const t = layoutPage("horizontal");
+        t.ed.selected = "title";
+        const cover = box(t, "cover");
+        mousePress(cover, cover.width / 2, cover.height / 2);
+        mouseRelease(cover, cover.width / 2, cover.height / 2);
+        compare(t.ed.selected, "cover");
+        compare(Object.keys(t.page.pending), []);
+    }
+
+    function test_controls_picked_from_the_list_drags_itself() {
+        const t = layoutPage("horizontal");
+        t.ed.selected = "controls";
+        const before = t.ed.rects.controls.slice();
+        const cover = box(t, "cover"), x = cover.width / 2, y = cover.height / 2;
+        mousePress(cover, x, y);
+        mouseMove(cover, x + 40, y, -1, Qt.LeftButton);
+        mouseMove(cover, x + 80, y, -1, Qt.LeftButton);
+        mouseRelease(cover, x + 80, y);
+        compare(t.ed.selected, "controls");
+        verify(t.page.pending["layout.controls"][0] > before[0]);
+        compare(t.page.pending["layout.cover"], t.ed.rects.cover);
+    }
+
+    function test_click_with_jitter_writes_nothing() {
+        const t = layoutPage("horizontal");
+        const title = box(t, "title"), x = title.width / 2, y = title.height / 2;
+        mousePress(title, x, y);
+        mouseMove(title, x + 1, y, -1, Qt.LeftButton);
+        mouseRelease(title, x + 1, y);
+        compare(t.ed.selected, "title");
+        compare(Object.keys(t.page.pending), []);
+        compare(t.page.g("layout.mode"), "horizontal");
     }
 }
