@@ -121,6 +121,32 @@ TestCase {
         fuzzyCompare(Layouts.coverSquare(r, 272, 172)[2], 0.5 * songW(272), 1e-6);
     }
 
+    function test_text_grows_with_the_card() {
+        // default 540x162 (inner 512x134): today's 16 px title, pinned
+        const t0 = Layouts.template("horizontal", cfg(), 512, 134, gu).title;
+        fuzzyCompare(t0[3] * 134, 16 / 0.75, 1e-6);
+        // 960x288 (inner 932x260): x 260 / 134
+        const t1 = Layouts.template("horizontal", cfg(), 932, 260, gu).title;
+        fuzzyCompare(t1[3] * 260 / (t0[3] * 134), 260 / 134, 1e-6);
+        // vertical goes by width: 300x300 (inner 272) stays at today's size
+        const v = Layouts.template("vertical", cfg(), 272, 272, gu).title;
+        fuzzyCompare(v[3] * 272, 16 / 0.75, 1e-6);
+        // never below today's sizes on a small card that fits
+        verify(Layouts.template("horizontal", cfg(), 400, 120, gu).title[3] * 120 >= 16 / 0.75 - 1e-6);
+    }
+
+    function test_scaled_column_fits() {
+        const big = c => c.layout.seedTextSizes = { header: 30, title: 48, subtitle: 30, times: 24 };
+        const ids = ["header", "title", "artist", "album", "elapsed", "total", "progress"];
+        for (const c of [cfg(), cfg(big)])
+            for (const s of [["horizontal", 932, 260], ["vertical", 272, 272]]) {
+                const t = Layouts.template(s[0], c, s[1], s[2], gu);
+                verify(t.header[1] >= 0 && t.elapsed[1] + t.elapsed[3] <= 1 + 1e-9, `${s} ${t.elapsed}`);
+                for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++)
+                    verify(!overlaps(t[ids[i]], t[ids[j]]), `${s} ${ids[i]} / ${ids[j]}`);
+            }
+    }
+
     function test_bars_side_and_ratio() {
         const left = Layouts.template("horizontal", cfg(c => c.bars.side = "left"), 540, 162, gu);
         verify(left.bars[0] < left.cover[0]);
@@ -129,11 +155,14 @@ TestCase {
     }
 
     function test_seed_sizes_grow_title_box() {
-        const plain = Layouts.template("horizontal", cfg(), 540, 162, gu).title;
-        const seeded = Layouts.template("horizontal", cfg(c => c.layout.seedTextSizes.title = 24), 540, 162, gu).title;
+        const plain = Layouts.template("horizontal", cfg(), 512, 134, gu).title;
+        const seeded = Layouts.template("horizontal", cfg(c => c.layout.seedTextSizes.title = 24), 512, 134, gu).title;
         verify(seeded[3] > plain[3]);
-        // the default boxes reproduce today's pixel sizes at the default card
-        compare(Math.round(Layouts.textPx(plain, 162)), 16);
+        // the default boxes reproduce today's pixel sizes at the default card (inner 512x134)
+        compare(Math.round(Layouts.textPx(plain, 134)), 16);
+        // seeds grow with the card too
+        const seededBig = Layouts.template("horizontal", cfg(c => c.layout.seedTextSizes.title = 24), 932, 260, gu).title;
+        fuzzyCompare(seededBig[3] * 260, 24 / 0.75 * 260 / 134, 1e-6);
     }
 
     function test_resolve_fills_empty_and_bad_rects() {

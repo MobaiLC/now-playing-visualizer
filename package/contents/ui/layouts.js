@@ -54,25 +54,27 @@ function boxHeight(cfg, key) {
 
 // elapsed | progress | total in one row; times shrink on narrow columns
 function timesRow(out, b, x, y, w, h) {
-    const k = Math.min(1, w * 0.6 / (2 * b.timesW + 16));
-    const tw = b.timesW * k, gap = 8 * k;
+    const k = Math.min(1, w * 0.6 / (2 * b.timesW + 16 * b.f));
+    const tw = b.timesW * k, gap = 8 * b.f * k;
     out.elapsed = [x, y, tw, h];
     out.progress = [x + tw + gap, y, w - 2 * (tw + gap), h];
     out.total = [x + w - tw, y, tw, h];
 }
 
 // header on top, then title / artist / album / (controls) / times centred in
-// what's left, as today's text column; everything scales down if it can't fit.
+// what's left, as today's text column; gaps grow with the text (b.f) and
+// everything scales down if it can't fit.
 // Without the header the rest re-centres in the whole height, as today; the
 // header keeps a box at the top for custom to start from.
 function textColumn(out, b, x, y, w, h, withHeader, inlineCtl) {
-    const top = withHeader ? [["header", b.header, 8]] : [];
+    const f = b.f;
+    const top = withHeader ? [["header", b.header, 8 * f]] : [];
     if (!withHeader && !out.header)
         out.header = [x, y, w, Math.min(b.header, h * 0.25)];
-    const group = [["title", b.title, 2], ["artist", b.subtitle, 2], ["album", b.subtitle, 2]];
+    const group = [["title", b.title, 2 * f], ["artist", b.subtitle, 2 * f], ["album", b.subtitle, 2 * f]];
     if (inlineCtl)
-        group.push(["controls", b.ctlH, 2]);
-    group.push(["", 0, 4], ["times", b.times, 0]);
+        group.push(["controls", b.ctlH, 2 * f]);
+    group.push(["", 0, 4 * f], ["times", b.times, 0]);
     const sum = rows => rows.reduce((s, r) => s + r[1] + r[2], 0);
     const k = Math.min(1, h / (sum(top) + sum(group)));
     let cy = y;
@@ -98,11 +100,15 @@ function template(mode, cfg, widthPx, heightPx, gridUnit) {
     const ratio = bars.areaRatio !== undefined ? bars.areaRatio : 0.45;
     const spacing = panel.spacing !== undefined ? panel.spacing : 16;
     const icon = Math.round(gu * 0.9);  // Kirigami's small icon size
+    // text grows with the card from the default 540x162 (inner 512x134):
+    // by height side by side, by width stacked; never below today's sizes
+    const f = Math.min(2.5, Math.max(1, mode === "vertical" ? W / 512 : H / 134));
+    const box = key => boxHeight(cfg, key) * f;
     const b = {
-        header: boxHeight(cfg, "header"), title: boxHeight(cfg, "title"),
-        subtitle: boxHeight(cfg, "subtitle"), times: boxHeight(cfg, "times"),
+        f: f,
+        header: box("header"), title: box("title"), subtitle: box("subtitle"), times: box("times"),
         // "00:00" in tabular figures is about 3 ems
-        timesW: boxHeight(cfg, "times") * 0.75 * 3,
+        timesW: box("times") * 0.75 * 3,
         // Controls + ExtraControls row, see Card.qml
         ctlW: icon * 7.35, ctlH: icon * 1.25
     };
@@ -114,7 +120,7 @@ function template(mode, cfg, widthPx, heightPx, gridUnit) {
         const songH = barsShown ? H - g - barsH : H;
         out.bars = [0, H - barsH, W, barsH];
         const hH = Math.min(b.header, songH * 0.25);
-        const rowY = headerShown ? hH + Math.min(8, songH * 0.05) : 0;
+        const rowY = headerShown ? hH + Math.min(8 * f, songH * 0.05) : 0;
         const rowH = songH - rowY;
         out.header = [0, 0, W, hH];
         const side = Math.min(rowH, W * 0.4), cg = Math.min(12, W * 0.05);
