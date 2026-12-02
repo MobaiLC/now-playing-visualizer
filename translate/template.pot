@@ -9,7 +9,7 @@ msgstr ""
 "Project-Id-Version: Now Playing Visualizer\n"
 "Report-Msgid-Bugs-To: https://github.com/MobaiLC/now-playing-visualizer/"
 "issues\n"
-"POT-Creation-Date: 2026-12-02 21:20+0100\n"
+"POT-Creation-Date: 2026-12-02 21:34+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -284,80 +284,80 @@ msgstr ""
 msgid "Bars"
 msgstr ""
 
-#: package/contents/ui/LayoutEditor.qml:88
+#: package/contents/ui/LayoutEditor.qml:90
 msgid "Starting layout:"
 msgstr ""
 
-#: package/contents/ui/LayoutEditor.qml:95
-#: /tmp/tmp.yiZIvX1VjE/schema-strings.js:74
+#: package/contents/ui/LayoutEditor.qml:97
+msgctxt "starting layout"
 msgid "Automatic"
 msgstr ""
 
-#: package/contents/ui/LayoutEditor.qml:96
+#: package/contents/ui/LayoutEditor.qml:98
 #: /tmp/tmp.yiZIvX1VjE/schema-strings.js:85
 msgid "Horizontal"
 msgstr ""
 
-#: package/contents/ui/LayoutEditor.qml:97
+#: package/contents/ui/LayoutEditor.qml:99
 msgid "Vertical"
 msgstr ""
 
-#: package/contents/ui/LayoutEditor.qml:98
+#: package/contents/ui/LayoutEditor.qml:100
 msgid "Compact"
 msgstr ""
 
-#: package/contents/ui/LayoutEditor.qml:99
+#: package/contents/ui/LayoutEditor.qml:101
 #: /tmp/tmp.yiZIvX1VjE/schema-strings.js:88
 msgid "Custom"
 msgstr ""
 
-#: package/contents/ui/LayoutEditor.qml:121
+#: package/contents/ui/LayoutEditor.qml:123
 msgid "Reset to template"
 msgstr ""
 
-#: package/contents/ui/LayoutEditor.qml:264
+#: package/contents/ui/LayoutEditor.qml:266
 msgid ""
 "Drag an element to move it, or a corner to resize it. Hold Shift to place it "
 "freely."
 msgstr ""
 
-#: package/contents/ui/LayoutEditor.qml:284
+#: package/contents/ui/LayoutEditor.qml:286
 msgid "On hover, always or never"
 msgstr ""
 
-#: package/contents/ui/LayoutEditor.qml:284
+#: package/contents/ui/LayoutEditor.qml:286
 msgid "Show or hide"
 msgstr ""
 
-#: package/contents/ui/LayoutEditor.qml:292
+#: package/contents/ui/LayoutEditor.qml:294
 msgid "(always)"
 msgstr ""
 
-#: package/contents/ui/LayoutEditor.qml:293
+#: package/contents/ui/LayoutEditor.qml:295
 msgid "(never)"
 msgstr ""
 
-#: package/contents/ui/LayoutEditor.qml:293
+#: package/contents/ui/LayoutEditor.qml:295
 msgid "(on hover)"
 msgstr ""
 
-#: package/contents/ui/LayoutEditor.qml:308
+#: package/contents/ui/LayoutEditor.qml:310
 msgid "Selected: %1"
 msgstr ""
 
-#: package/contents/ui/LayoutEditor.qml:312
+#: package/contents/ui/LayoutEditor.qml:314
 msgid "X"
 msgstr ""
 
-#: package/contents/ui/LayoutEditor.qml:312
+#: package/contents/ui/LayoutEditor.qml:314
 msgid "Y"
 msgstr ""
 
-#: package/contents/ui/LayoutEditor.qml:312
+#: package/contents/ui/LayoutEditor.qml:314
 msgid "W"
 msgstr ""
 
-#: package/contents/ui/LayoutEditor.qml:312
+#: package/contents/ui/LayoutEditor.qml:314
 msgid "H"
 msgstr ""
 
@@ -407,15 +407,15 @@ msgid ""
 "restart nowplaying-viz"
 msgstr ""
 
-#: package/contents/ui/main.qml:112
+#: package/contents/ui/main.qml:129
 msgid "Click to open the settings"
 msgstr ""
 
-#: package/contents/ui/main.qml:121
+#: package/contents/ui/main.qml:138
 msgid "Listening to {title}"
 msgstr ""
 
-#: package/contents/ui/main.qml:122
+#: package/contents/ui/main.qml:139
 msgid "Nothing playing"
 msgstr ""
 
@@ -707,6 +707,10 @@ msgstr ""
 msgid "Glow color"
 msgstr ""
 
+#: /tmp/tmp.yiZIvX1VjE/schema-strings.js:74
+msgid "Automatic"
+msgstr ""
+
 #: /tmp/tmp.yiZIvX1VjE/schema-strings.js:75
 msgid "Strength"
 msgstr ""
@@ -756,43 +760,43 @@ msgid "Compact (cover, title and bars)"
 msgstr ""
 
 #: /tmp/tmp.yiZIvX1VjE/schema-strings.js:89
-msgid "Position of the cover (set by the layout editor)"
+msgid "Position of the cover"
 msgstr ""
 
 #: /tmp/tmp.yiZIvX1VjE/schema-strings.js:90
-msgid "Position of the header (set by the layout editor)"
+msgid "Position of the header"
 msgstr ""
 
 #: /tmp/tmp.yiZIvX1VjE/schema-strings.js:91
-msgid "Position of the title (set by the layout editor)"
+msgid "Position of the title"
 msgstr ""
 
 #: /tmp/tmp.yiZIvX1VjE/schema-strings.js:92
-msgid "Position of the artist (set by the layout editor)"
+msgid "Position of the artist"
 msgstr ""
 
 #: /tmp/tmp.yiZIvX1VjE/schema-strings.js:93
-msgid "Position of the album (set by the layout editor)"
+msgid "Position of the album"
 msgstr ""
 
 #: /tmp/tmp.yiZIvX1VjE/schema-strings.js:94
-msgid "Position of the progress (set by the layout editor)"
+msgid "Position of the progress bar"
 msgstr ""
 
 #: /tmp/tmp.yiZIvX1VjE/schema-strings.js:95
-msgid "Position of the elapsed (set by the layout editor)"
+msgid "Position of the elapsed time"
 msgstr ""
 
 #: /tmp/tmp.yiZIvX1VjE/schema-strings.js:96
-msgid "Position of the total (set by the layout editor)"
+msgid "Position of the total time"
 msgstr ""
 
 #: /tmp/tmp.yiZIvX1VjE/schema-strings.js:97
-msgid "Position of the controls (set by the layout editor)"
+msgid "Position of the controls"
 msgstr ""
 
 #: /tmp/tmp.yiZIvX1VjE/schema-strings.js:98
-msgid "Position of the bars (set by the layout editor)"
+msgid "Position of the bars"
 msgstr ""
 
 #: /tmp/tmp.yiZIvX1VjE/schema-strings.js:99

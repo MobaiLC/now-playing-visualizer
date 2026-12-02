@@ -94,7 +94,7 @@ ColumnLayout {
             textRole: "text"
             valueRole: "value"
             model: [
-                { text: Tr.tr("Automatic"), value: "auto" },
+                { text: Tr.trc("starting layout", "Automatic"), value: "auto" },
                 { text: Tr.tr("Horizontal"), value: "horizontal" },
                 { text: Tr.tr("Vertical"), value: "vertical" },
                 { text: Tr.tr("Compact"), value: "compact" },

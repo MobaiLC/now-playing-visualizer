@@ -24,16 +24,16 @@ warning icon on the widget. Colours use web notation; `AA` is opacity (`00` invi
 | Option | Type | Default | Values | Shown when | Description |
 |---|---|---|---|---|---|
 | `layout.mode` | enum | `"auto"` | `auto` — Automatic (follows the widget's shape)<br>`horizontal` — Horizontal<br>`vertical` — Vertical (bars below)<br>`compact` — Compact (cover, title and bars)<br>`custom` — Custom |  | Layout |
-| `layout.cover` | rect | *(empty)* | `[x, y, w, h]`, fractions 0…1, `[]` = from the template |  | Position of the cover (set by the layout editor) *(set by the layout editor)* |
-| `layout.header` | rect | *(empty)* | `[x, y, w, h]`, fractions 0…1, `[]` = from the template |  | Position of the header (set by the layout editor) *(set by the layout editor)* |
-| `layout.title` | rect | *(empty)* | `[x, y, w, h]`, fractions 0…1, `[]` = from the template |  | Position of the title (set by the layout editor) *(set by the layout editor)* |
-| `layout.artist` | rect | *(empty)* | `[x, y, w, h]`, fractions 0…1, `[]` = from the template |  | Position of the artist (set by the layout editor) *(set by the layout editor)* |
-| `layout.album` | rect | *(empty)* | `[x, y, w, h]`, fractions 0…1, `[]` = from the template |  | Position of the album (set by the layout editor) *(set by the layout editor)* |
-| `layout.progress` | rect | *(empty)* | `[x, y, w, h]`, fractions 0…1, `[]` = from the template |  | Position of the progress (set by the layout editor) *(set by the layout editor)* |
-| `layout.elapsed` | rect | *(empty)* | `[x, y, w, h]`, fractions 0…1, `[]` = from the template |  | Position of the elapsed (set by the layout editor) *(set by the layout editor)* |
-| `layout.total` | rect | *(empty)* | `[x, y, w, h]`, fractions 0…1, `[]` = from the template |  | Position of the total (set by the layout editor) *(set by the layout editor)* |
-| `layout.controls` | rect | *(empty)* | `[x, y, w, h]`, fractions 0…1, `[]` = from the template |  | Position of the controls (set by the layout editor) *(set by the layout editor)* |
-| `layout.bars` | rect | *(empty)* | `[x, y, w, h]`, fractions 0…1, `[]` = from the template |  | Position of the bars (set by the layout editor) *(set by the layout editor)* |
+| `layout.cover` | rect | *(empty)* | `[x, y, w, h]`, fractions 0…1, `[]` = from the template |  | Position of the cover *(set by the layout editor)* |
+| `layout.header` | rect | *(empty)* | `[x, y, w, h]`, fractions 0…1, `[]` = from the template |  | Position of the header *(set by the layout editor)* |
+| `layout.title` | rect | *(empty)* | `[x, y, w, h]`, fractions 0…1, `[]` = from the template |  | Position of the title *(set by the layout editor)* |
+| `layout.artist` | rect | *(empty)* | `[x, y, w, h]`, fractions 0…1, `[]` = from the template |  | Position of the artist *(set by the layout editor)* |
+| `layout.album` | rect | *(empty)* | `[x, y, w, h]`, fractions 0…1, `[]` = from the template |  | Position of the album *(set by the layout editor)* |
+| `layout.progress` | rect | *(empty)* | `[x, y, w, h]`, fractions 0…1, `[]` = from the template |  | Position of the progress bar *(set by the layout editor)* |
+| `layout.elapsed` | rect | *(empty)* | `[x, y, w, h]`, fractions 0…1, `[]` = from the template |  | Position of the elapsed time *(set by the layout editor)* |
+| `layout.total` | rect | *(empty)* | `[x, y, w, h]`, fractions 0…1, `[]` = from the template |  | Position of the total time *(set by the layout editor)* |
+| `layout.controls` | rect | *(empty)* | `[x, y, w, h]`, fractions 0…1, `[]` = from the template |  | Position of the controls *(set by the layout editor)* |
+| `layout.bars` | rect | *(empty)* | `[x, y, w, h]`, fractions 0…1, `[]` = from the template |  | Position of the bars *(set by the layout editor)* |
 | `layout.seedTextSizes.header` | int | `0` | 0 … 40 |  | Starting size of the header text (0 = none) *(set by the layout editor)* |
 | `layout.seedTextSizes.title` | int | `0` | 0 … 40 |  | Starting size of the title text (0 = none) *(set by the layout editor)* |
 | `layout.seedTextSizes.subtitle` | int | `0` | 0 … 40 |  | Starting size of the subtitle text (0 = none) *(set by the layout editor)* |
