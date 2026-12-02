@@ -92,6 +92,9 @@ TestCase {
         verify(Net.outdated({ type: "schema" }));               // before protocol numbers
         verify(Net.outdated({ type: "schema", protocol: 1 }));
         verify(Net.outdated({ type: "schema", protocol: "2" }));
+        // 4: layout options and config v3; a 3 helper refuses layout edits
+        verify(Net.outdated({ type: "schema", protocol: 3 }));
+        compare(Net.PROTOCOL, 4);
         verify(!Net.outdated({ type: "schema", protocol: Net.PROTOCOL }));
         verify(!Net.outdated({ type: "schema", protocol: Net.PROTOCOL + 1 }));
     }

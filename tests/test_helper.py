@@ -94,6 +94,12 @@ class SchemaTests(unittest.TestCase):
     def test_config_version_matches_schema(self):
         self.assertEqual(self.schema["version"], helper.CONFIG_VERSION)
 
+    def test_protocol_matches_the_widget(self):
+        # 4: layout options (config v3); widgets refuse an older helper
+        net = (ROOT / "package/contents/ui/net.js").read_text()
+        self.assertEqual(helper.PROTOCOL, 4)
+        self.assertIn(f"var PROTOCOL = {helper.PROTOCOL};", net)
+
     def test_desktop_options_have_defaults(self):
         defaults = helper.schema_defaults(self.schema)
         self.assertEqual(defaults["desktop"]["anchor"], "bottomRight")

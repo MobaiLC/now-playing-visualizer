@@ -4,6 +4,8 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+After updating, restart the helper service (`systemctl --user restart nowplaying-viz`): the protocol went from 3 to 4 (layout options), and the widget warns when the running service is older.
+
 ### Added
 - **Free card layout**: a new *Layout* tab in the settings. Drag and resize every element (cover, header, title, artist, album, progress bar, times, controls, bars) on the preview, with snapping (hold Shift to place freely), exact X/Y/W/H in %, and an eye to show or hide each one. A starting layout (automatic, horizontal, vertical, compact) is the base, and *Reset to template* returns to it. New options `layout.*` and `title.show`, `artist.show`, `album.show`, `elapsed.show`, `total.show`.
 

@@ -65,7 +65,7 @@ CONFIG_VERSION = 3
 # Bumped whenever the widget starts relying on a new message. Sent with the
 # schema; a widget that expects more knows this helper is out of date (an
 # old one still running after an update) and replaces or reports it.
-PROTOCOL = 3
+PROTOCOL = 4
 IDLE_EXIT_SECONDS = 60
 # --service: started by systemd, stays up (CAVA still only runs while needed)
 SERVICE = "--service" in sys.argv
