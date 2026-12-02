@@ -68,19 +68,20 @@ Run each verification command and read its output before the next step.
 The config file is `~/.config/nowplaying-viz/config.json`. If it does not exist yet (the helper creates it on first start), create the folder and this minimal valid file, then add `overrides`:
 
 ```json
-{ "version": 2, "preset": "lookas", "audio": { "apps": [] }, "overrides": {}, "presets": {} }
+{ "version": 3, "preset": "lookas", "audio": { "apps": [] }, "overrides": {}, "presets": {} }
 ```
 
 Example with one override (the default corner is `bottomRight`, this moves it):
 
 ```json
-{ "version": 2, "preset": "lookas", "audio": { "apps": [] },
+{ "version": 3, "preset": "lookas", "audio": { "apps": [] },
   "overrides": { "desktop": { "anchor": "topLeft" } }, "presets": {} }
 ```
 
 - `preset` picks a built-in look: circle, cover, lookas, minimal, mirror, neon, rainbow, retro, teal, wave.
 - `overrides` holds only what differs from the preset. Put as little as possible there, nested like the option names: option `bars.glow.enabled` is `{"overrides": {"bars": {"glow": {"enabled": true}}}}`.
 - Keep the rest of the file (`version`, `audio`, `presets`) as it is. Read the file before you edit it, and keep it valid JSON.
+- To hide an element, e.g. the album: `{"overrides": {"album": {"show": false}}}`. The *Layout* tab of the settings moves and resizes elements; it writes `layout.*` options.
 - The helper reloads the file within about a second; no restart.
 - **Always run `nowplaying-viz check` after editing.** Exit 0 means valid; a clean run prints `config OK`. Fix every issue it prints (codes: `config_parse`, `preset_missing`, `invalid_option`, `out_of_range`, `unknown_option`, `unknown_monitor`) and run it again.
 - The full list of options, types and ranges: `/usr/share/doc/now-playing-visualizer/CONFIG.md` (AUR) or `docs/CONFIG.md` in the git clone.

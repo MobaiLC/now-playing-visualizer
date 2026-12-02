@@ -61,11 +61,11 @@ PRESETS_DIR = HERE / "presets"
 SCHEMA_FILE = HERE / "schema.json"
 CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "nowplaying-viz"
 CONFIG_FILE = CONFIG_DIR / "config.json"
-CONFIG_VERSION = 2
+CONFIG_VERSION = 3
 # Bumped whenever the widget starts relying on a new message. Sent with the
 # schema; a widget that expects more knows this helper is out of date (an
 # old one still running after an update) and replaces or reports it.
-PROTOCOL = 3
+PROTOCOL = 4
 IDLE_EXIT_SECONDS = 60
 # --service: started by systemd, stays up (CAVA still only runs while needed)
 SERVICE = "--service" in sys.argv
@@ -79,6 +79,8 @@ MAX_PRESETS = 100
 # preset files (Import / Export in Design): a real one is a few KB
 PRESET_FORMAT = "nowplaying-viz-preset"
 MAX_PRESET_FILE = 256 * 1024
+# 2: config v3 options (layout, per-element show); files below 2 are migrated on import
+PRESET_FILE_VERSION = 2
 MAX_PATH = 4096
 # imported text options and list items are cut to this length
 MAX_IMPORT_TEXT = 256
@@ -203,6 +205,14 @@ def coerce(value, spec):
     if t == "colorList":
         ok = isinstance(value, list) and all(isinstance(c, str) and COLOR_RE.match(c) for c in value)
         return value if ok else _INVALID
+    if t == "rect":  # [x, y, w, h] as fractions of the card; [] = from the template
+        if value == []:
+            return value
+        ok = isinstance(value, list) and len(value) == 4 and all(
+            isinstance(v, (int, float)) and not isinstance(v, bool) for v in value)
+        if not ok:
+            return _INVALID
+        return [min(1, max(lo, v)) for v, lo in zip(value, (0, 0, 0.02, 0.02))]
     if t == "string":
         return value if isinstance(value, str) else _INVALID
     if t == "stringList":
@@ -231,19 +241,64 @@ def migrate(user):
     version = user.get("version", 0)
     if version == CONFIG_VERSION:
         return False
+    presets = user.get("presets", {})
+    sections = [user.get("overrides", {})] + (list(presets.values()) if isinstance(presets, dict) else [])
+    sections = [sec for sec in sections if isinstance(sec, dict)]  # malformed ones are left for validation
     if version < 2:
         # panel.hideWhenNoPlayer (bool) became panel.whenIdle (enum). true was
         # the old default, so only an explicit false is carried over.
-        presets = user.get("presets", {})
-        sections = [user.get("overrides", {})] + (list(presets.values()) if isinstance(presets, dict) else [])
         for sec in sections:
-            panel = sec.get("panel", {}) if isinstance(sec, dict) else None
+            panel = sec.get("panel", {})
             if not isinstance(panel, dict):
-                continue  # malformed section: left for validation to report
+                continue
             if panel.pop("hideWhenNoPlayer", True) is False:
                 panel["whenIdle"] = "last"
+    if version < 3:
+        for sec in sections:
+            migrate_design(sec)
     user["version"] = CONFIG_VERSION
     return True
+
+
+# (section, key, seed name, old default): the text sizes the free layout replaced
+_OLD_SIZES = (("header", "size", "header", 12), ("title", "size", "title", 16),
+              ("subtitle", "size", "subtitle", 12), ("progress", "timeSize", "times", 11))
+
+
+def migrate_design(sec):
+    """v2 to v3 for one design section (overrides, a preset, an imported file):
+    show flags move to per-element ones, custom text sizes become layout seeds."""
+    def part(name):
+        v = sec.get(name)
+        return v if isinstance(v, dict) else {}
+
+    def slot(name):  # a malformed (non-dict) value there is replaced
+        if not isinstance(sec.get(name), dict):
+            sec[name] = {}
+        return sec[name]
+
+    if part("subtitle").pop("showAlbum", True) is False:
+        slot("album")["show"] = False
+    if part("progress").pop("showTimes", True) is False:
+        for name in ("elapsed", "total"):
+            slot(name)["show"] = False
+    # the times used to sit in the progress row: hiding the bar hid them too
+    if part("progress").get("show") is False:
+        for name in ("elapsed", "total"):
+            slot(name).setdefault("show", False)
+    seeds = {}
+    for name, key, seed, default in _OLD_SIZES:
+        size = part(name).pop(key, default)
+        if size != default and isinstance(size, int) and not isinstance(size, bool):
+            seeds[seed] = size
+    if seeds:  # the templates size their text boxes from these, in every mode
+        slot("layout")["seedTextSizes"] = seeds
+
+
+def migrated_copy(design):
+    design = copy.deepcopy(design)
+    migrate_design(design)
+    return design
 
 
 def default_user_config():
@@ -450,7 +505,8 @@ def check_path(path, suffix=None):
 
 def design_options():
     """Options a preset may set: everything but the hidden ones (the app list
-    and follow-the-player are personal, not part of a look)."""
+    and follow-the-player are personal, not part of a look). Includes the
+    internal ones (layout rects), which the editor writes but no form shows."""
     return {k: spec for k, spec in load_schema()["options"].items() if not spec.get("hidden")}
 
 
@@ -529,8 +585,21 @@ def read_preset_file(path):
     if "format" in data:
         if data.get("format") != PRESET_FORMAT or not isinstance(data.get("design"), dict):
             raise PresetFileError("file_not_preset")
-        return {"name": data.get("name"), "design": data["design"]}
-    return {"name": None, "design": data}
+        design = data["design"]
+        old = not (isinstance(data.get("version"), int) and data["version"] >= PRESET_FILE_VERSION)
+        return {"name": data.get("name"), "design": migrated_copy(design) if old else design}
+    return {"name": None, "design": migrated_copy(data) if has_v2_keys(data) else data}
+
+
+def has_v2_keys(design):
+    """A bare design with options config v3 replaced (re-migrating a v3 one
+    would change it: progress.show false would hide the times)."""
+    def part(name):
+        v = design.get(name)
+        return v if isinstance(v, dict) else {}
+    return (any("size" in part(n) for n in ("title", "subtitle", "header"))
+            or "timeSize" in part("progress") or "showTimes" in part("progress")
+            or "showAlbum" in part("subtitle"))
 
 
 def effective_design(user):
@@ -563,7 +632,7 @@ def write_preset_file(path, user):
     if st is not None and not stat.S_ISREG(st.st_mode):
         raise PresetFileError("file_unwritable")
     name = user.get("preset", "lookas")
-    doc = {"format": PRESET_FORMAT, "version": 1, "name": name, "design": effective_design(user)}
+    doc = {"format": PRESET_FORMAT, "version": PRESET_FILE_VERSION, "name": name, "design": effective_design(user)}
     folder = os.path.dirname(path)
     try:
         fd, tmp = tempfile.mkstemp(dir=folder, prefix=".npv-preset-", suffix=".tmp")

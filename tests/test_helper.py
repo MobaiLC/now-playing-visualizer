@@ -94,6 +94,12 @@ class SchemaTests(unittest.TestCase):
     def test_config_version_matches_schema(self):
         self.assertEqual(self.schema["version"], helper.CONFIG_VERSION)
 
+    def test_protocol_matches_the_widget(self):
+        # 4: layout options (config v3); widgets refuse an older helper
+        net = (ROOT / "package/contents/ui/net.js").read_text()
+        self.assertEqual(helper.PROTOCOL, 4)
+        self.assertIn(f"var PROTOCOL = {helper.PROTOCOL};", net)
+
     def test_desktop_options_have_defaults(self):
         defaults = helper.schema_defaults(self.schema)
         self.assertEqual(defaults["desktop"]["anchor"], "bottomRight")
@@ -181,6 +187,89 @@ class MigrationTests(unittest.TestCase):
 
     def test_current_version_is_left_alone(self):
         self.assertFalse(helper.migrate({"version": helper.CONFIG_VERSION}))
+
+
+class RectTests(unittest.TestCase):
+    def test_rect_coerce(self):
+        spec = {"type": "rect", "default": []}
+        self.assertEqual(helper.coerce([], spec), [])
+        self.assertEqual(helper.coerce([0.1, 0.2, 0.3, 0.4], spec), [0.1, 0.2, 0.3, 0.4])
+        self.assertEqual(helper.coerce([2, -1, 5, 0.001], spec), [1, 0, 1, 0.02])
+        for bad in ([0.5], "x", [0.1, 0.2, "a", 0.4], [True, 0, 0.5, 0.5], None):
+            self.assertIs(helper.coerce(bad, spec), helper._INVALID)
+
+    def test_internal_options_are_design_but_not_ui(self):
+        opts = helper.design_options()
+        self.assertIn("layout.cover", opts)
+        self.assertIn("layout.seedTextSizes.title", opts)
+        self.assertTrue(opts["layout.cover"].get("internal"))
+
+
+class MigrationV3Tests(unittest.TestCase):
+    def test_v2_renames_show_flags(self):
+        user = {"version": 2, "overrides": {"subtitle": {"showAlbum": False}, "progress": {"showTimes": False}}}
+        self.assertTrue(helper.migrate(user))
+        o = user["overrides"]
+        self.assertEqual(o["album"], {"show": False})
+        self.assertEqual(o["elapsed"], {"show": False})
+        self.assertEqual(o["total"], {"show": False})
+        self.assertNotIn("showAlbum", o.get("subtitle", {}))
+        self.assertNotIn("showTimes", o.get("progress", {}))
+
+    def test_v2_hidden_progress_hides_times(self):
+        user = {"version": 2, "overrides": {"progress": {"show": False}},
+                "presets": {"p": {"progress": {"show": False}, "total": {"show": True}}}}
+        helper.migrate(user)
+        o = user["overrides"]
+        self.assertEqual(o["progress"], {"show": False})
+        self.assertEqual(o["elapsed"], {"show": False})
+        self.assertEqual(o["total"], {"show": False})
+        # an explicit flag in the section wins
+        self.assertEqual(user["presets"]["p"]["total"], {"show": True})
+        self.assertEqual(user["presets"]["p"]["elapsed"], {"show": False})
+
+    def test_v2_default_sizes_are_just_dropped(self):
+        user = {"version": 2, "overrides": {"title": {"size": 16, "bold": False}}}
+        helper.migrate(user)
+        self.assertEqual(user["overrides"]["title"], {"bold": False})
+        self.assertNotIn("layout", user["overrides"])
+
+    def test_v2_custom_sizes_seed_custom_layout(self):
+        user = {"version": 2, "overrides": {"title": {"size": 24}, "progress": {"timeSize": 14}},
+                "presets": {"big": {"header": {"size": 20}}}}
+        helper.migrate(user)
+        o = user["overrides"]
+        # sizes are kept as seeds; the layout mode stays what it was
+        self.assertNotIn("mode", o["layout"])
+        self.assertEqual(o["layout"]["seedTextSizes"], {"title": 24, "times": 14})
+        self.assertNotIn("size", o.get("title", {}))
+        self.assertEqual(user["presets"]["big"]["layout"]["seedTextSizes"], {"header": 20})
+
+    def test_v2_explicit_layout_mode_is_kept(self):
+        user = {"version": 2, "overrides": {"layout": {"mode": "vertical"}, "title": {"size": 20}}}
+        helper.migrate(user)
+        self.assertEqual(user["overrides"]["layout"], {"mode": "vertical", "seedTextSizes": {"title": 20}})
+
+    def test_v2_malformed_targets_do_not_crash(self):
+        for sec in ({"layout": 5, "title": {"size": 24}},
+                    {"album": "x", "subtitle": {"showAlbum": False}},
+                    {"elapsed": [], "total": None, "progress": {"showTimes": False}}):
+            user = {"version": 2, "overrides": sec}
+            helper.migrate(user)
+        self.assertEqual(user["overrides"]["elapsed"], {"show": False})
+
+    def test_read_preset_file_migrates_old_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "old.json")
+            Path(path).write_text(json.dumps({"subtitle": {"showAlbum": False}}))
+            got = helper.read_preset_file(path)
+        self.assertEqual(got["design"]["album"], {"show": False})
+
+    def test_import_old_preset_file_migrates(self):
+        # a 0.4.x export: format 1, old keys
+        design, _dropped = helper.clean_design(helper.migrated_copy({"subtitle": {"showAlbum": False, "size": 18}}))
+        self.assertEqual(design["album"]["show"], False)
+        self.assertEqual(design["layout"]["seedTextSizes"]["subtitle"], 18)
 
 
 class DesignEditTests(unittest.TestCase):
@@ -1064,6 +1153,25 @@ class PresetFileTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(user["preset"], "neon 2")
         self.assertEqual(user["overrides"], {})
         self.assertEqual(helper.effective_design(user), before)
+
+    def test_export_then_import_keeps_a_v3_design(self):
+        # progress hidden, times shown: a v2 file would read as "times hidden"
+        user = helper.read_user()
+        user["overrides"] = {"progress": {"show": False}, "elapsed": {"show": True}, "total": {"show": True}}
+        write_user(user)
+        path = str(self.dir / "v3.json")
+        helper.write_preset_file(path, user)
+        self.assertEqual(json.loads(Path(path).read_text())["version"], 2)
+        before = helper.effective_design(user)
+        self.assertEqual(helper.read_preset_file(path)["design"], before)
+
+    def test_import_migrates_only_old_files(self):
+        old = {"format": helper.PRESET_FORMAT, "version": 1, "design": {"progress": {"show": False}}}
+        self.assertEqual(helper.read_preset_file(self.file("old.json", old))["design"]["elapsed"], {"show": False})
+        bare_v3 = {"progress": {"show": False}}
+        self.assertEqual(helper.read_preset_file(self.file("v3.json", bare_v3))["design"], bare_v3)
+        bare_v2 = {"progress": {"show": False, "timeSize": 11}}
+        self.assertEqual(helper.read_preset_file(self.file("v2.json", bare_v2))["design"]["total"], {"show": False})
 
     def test_export_refuses_other_files(self):
         user = helper.read_user()

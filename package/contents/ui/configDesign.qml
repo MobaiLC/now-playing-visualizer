@@ -13,6 +13,11 @@ KCM.SimpleKCM {
     property var cfg_unusedDefault
     property string cfg_designCommit
     property string cfg_designCommitDefault
+    // the card's size, saved by main.qml; 0 until the widget has been shown
+    property int cfg_cardWidth
+    property int cfg_cardWidthDefault
+    property int cfg_cardHeight
+    property int cfg_cardHeightDefault
 
     // Plasma's dialog reads these: Apply/OK call saveConfig(), and closing
     // with unsaved changes asks first.
@@ -30,5 +35,7 @@ KCM.SimpleKCM {
 
     DesignPage {
         id: design
+        previewSize: kcm.cfg_cardWidth > 0 && kcm.cfg_cardHeight > 0
+            ? Qt.size(kcm.cfg_cardWidth, kcm.cfg_cardHeight) : Qt.size(540, 162)
     }
 }

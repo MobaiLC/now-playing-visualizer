@@ -17,6 +17,7 @@ Un widget de escritorio para KDE Plasma 6 (y una tarjeta para Hyprland, con quic
 - **Colores de la canción** — la tarjeta puede tomar sus colores de la portada (siempre legibles) y mostrarla difuminada de fondo.
 - **Tres estilos** — barras, bloques y onda, cada uno también en modo circular, con cinco modos de color: degradado, un color por barra, arcoíris (animado si quieres), colores sacados de la portada o el color de acento de Plasma. Picos que caen y brillo opcionales, y un ecualizador para dar forma a las barras.
 - **Se adapta a su forma** — horizontal, vertical (barras debajo) o compacta, según el tamaño del widget o fijada a mano.
+- **Distribución libre** — en la pestaña *Disposición*, arrastra y redimensiona cada elemento de la tarjeta sobre la vista previa, u oculta los que no quieras; parte de una plantilla y vuelve a ella cuando quieras.
 - **Compartir presets** — exporta tu diseño a un archivo `.json` e importa los de otras personas; de un archivo importado solo se guardan los ajustes válidos.
 - **Ajustes visuales** — vista previa en vivo, presets en tarjetas, pestañas, Deshacer, y Cancelar que de verdad revierte. Por debajo, todas las opciones viven en un archivo JSON que también puedes editar a mano.
 - **Estado de reposo** — cuando no suena nada puede mostrar la última canción atenuada, una tarjeta «Nada sonando», u ocultarse.

@@ -20,7 +20,11 @@ Item {
     id: page
 
     implicitWidth: Math.max(presetsTab.implicitWidth, optionsTab.implicitWidth)
-    implicitHeight: tab === "presets" ? presetsTab.implicitHeight : optionsTab.implicitHeight
+    implicitHeight: tab === "presets" ? presetsTab.implicitHeight : optionsTab.y + optionsTab.implicitHeight
+
+    // the real card's size in px, for the Layout tab's preview (Plasma: saved
+    // by main.qml in the widget's config; the default until it is known)
+    property size previewSize: Qt.size(540, 162)
 
     // Cancel needs nothing here: the helper reverts the design when this page
     // disconnects without a commit.
@@ -158,7 +162,8 @@ Item {
         return Array.isArray(cond) ? cond.includes(v) : v === cond;
     }
     function shown(spec) {
-        if (spec.hidden)
+        // layout.mode: the Layout tab's editor has its own combo for it
+        if (spec.hidden || spec.internal || spec.key === "layout.mode")
             return false;
         for (const k in (spec.when || {}))
             if (!matches(k, spec.when[k]))
@@ -177,7 +182,7 @@ Item {
                 continue;
             out.push({ kind: "section", group: grp.id, label: grp.label });
             for (const spec of schema.options) {
-                if (spec.group === grp.id && !spec.hidden)
+                if (spec.group === grp.id && !spec.hidden && !spec.internal)
                     out.push({ kind: "option", group: grp.id, key: spec.key, spec: spec });
             }
         }
@@ -205,8 +210,11 @@ Item {
         return "#" + h(c.r) + h(c.g) + h(c.b) + (c.a < 0.999 ? h(c.a) : "");
     }
 
+    // for tests: `--port bad` keeps the page off the real helper
+    property var commandLine: Qt.application.arguments
     Helper {
         id: helper
+        commandLine: page.commandLine
         topics: ["config", "schema", "presets", "bars"]
         onSchemaReceived: schema => page.schema = schema
         onDesignReceived: web => {
@@ -716,10 +724,22 @@ Item {
     }
 
     // ---- option tabs, generated from schema.json -------------------------------
+    LayoutEditor {
+        id: layoutEditor
+        objectName: "layoutEditor"
+        anchors.left: parent.left
+        anchors.right: parent.right
+        page: page
+        cardSize: page.previewSize
+        enabled: !page.busy
+        visible: page.tab === "layout"
+    }
+
     Kirigami.FormLayout {
         id: optionsTab
         anchors.left: parent.left
         anchors.right: parent.right
+        anchors.top: layoutEditor.visible ? layoutEditor.bottom : parent.top
         enabled: !page.busy
         visible: page.tab !== "presets"
 

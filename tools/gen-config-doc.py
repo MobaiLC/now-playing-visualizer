@@ -37,6 +37,8 @@ def fmt_values(spec):
         return f"colour, or `{json.dumps(spec['auto'])}` = {spec['autoLabel'].lower()}"
     if t == "colorList":
         return "list of colours"
+    if t == "rect":
+        return "`[x, y, w, h]`, fractions 0…1, `[]` = from the template"
     if t == "stringList":
         return "list of strings"
     return t
@@ -84,6 +86,7 @@ def render():
                   "|---|---|---|---|---|---|"]
         for key, spec in opts:
             note = " *(not in the UI)*" if spec.get("hidden") else ""
+            note += " *(set by the layout editor)*" if spec.get("internal") else ""
             lines.append(f"| `{key}` | {spec['type']} | {fmt_default(spec['default'])} | {fmt_values(spec)} "
                          f"| {fmt_when(spec)} | {spec['label']}{note} |")
         lines.append("")

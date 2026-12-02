@@ -118,6 +118,7 @@ QQC2.ApplicationWindow {
                 DesignPage {
                     id: design
                     width: designScroll.availableWidth
+                    previewSize: Qt.size(design.g("desktop.width", 540), design.g("desktop.height", 162))
                 }
             }
         }

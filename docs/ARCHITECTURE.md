@@ -35,6 +35,9 @@ This page is for people changing the code or maintaining a fork. For using the w
 | `ui/Launcher.qml` | Starts `helper.py` and reads `NPV_PORT` with Plasma5Support; also behind a `Loader` for the same reason. |
 | `ui/configDesign.qml` | The Design page, generated from `schema.json`. |
 | `ui/configApps.qml` | The Audio page (OBS-style app list). |
+| `ui/layouts.js` | Pure JavaScript: the layout templates (automatic, horizontal, vertical, compact) and the resolution of each element's rect from the template or the `layout.*` options. |
+| `ui/layoutedit.js` | Pure JavaScript: move, resize, snap and numeric edits of a rect for the Layout tab. |
+| `ui/LayoutEditor.qml` | The Layout tab: drag and resize elements on the preview, X/Y/W/H in %, show/hide, starting layout and reset. |
 | `code/helper.py` | The helper (see below). Standard library only. |
 | `code/schema.json` | Every option: type, default, range, label, group, tab and visibility conditions. |
 | `code/presets/*.json` | Built-in presets, each listing only what differs from the defaults. |

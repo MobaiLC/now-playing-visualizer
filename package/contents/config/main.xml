@@ -12,5 +12,9 @@
     <!-- Identity of the player picked in the widget's right-click menu;
          empty = automatic. Per widget, so two widgets can show two players. -->
     <entry name="pinnedPlayer" type="String"><default></default></entry>
+    <!-- the card's size in px, written by main.qml; the Layout editor in
+         configDesign.qml previews at it. 0 = not known yet -->
+    <entry name="cardWidth" type="Int" hidden="true"><default>0</default></entry>
+    <entry name="cardHeight" type="Int" hidden="true"><default>0</default></entry>
   </group>
 </kcfg>

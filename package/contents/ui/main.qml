@@ -80,10 +80,27 @@ PlasmoidItem {
 
     // ---- UI -----------------------------------------------------------------
     fullRepresentation: Item {
+        id: full
         Layout.preferredWidth: Kirigami.Units.gridUnit * 30
         Layout.preferredHeight: Kirigami.Units.gridUnit * 9
         Layout.minimumWidth: Kirigami.Units.gridUnit * 10
         Layout.minimumHeight: Kirigami.Units.gridUnit * 4
+
+        // the Layout editor (configDesign.qml) previews at the card's size;
+        // debounced, so a resize drag writes the config once
+        Timer {
+            id: saveSize
+            interval: 1000
+            onTriggered: {
+                const w = Math.round(full.width), h = Math.round(full.height);
+                if (w > 0 && h > 0 && w !== Plasmoid.configuration.cardWidth)
+                    Plasmoid.configuration.cardWidth = w;
+                if (w > 0 && h > 0 && h !== Plasmoid.configuration.cardHeight)
+                    Plasmoid.configuration.cardHeight = h;
+            }
+        }
+        onWidthChanged: saveSize.restart()
+        onHeightChanged: saveSize.restart()
 
         Loader {
             anchors.fill: parent
