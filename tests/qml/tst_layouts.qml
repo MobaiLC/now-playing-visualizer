@@ -1,0 +1,169 @@
+// SPDX-FileCopyrightText: 2026 MobaiLC
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import QtQuick
+import QtTest
+import "../../package/contents/ui/layouts.js" as Layouts
+
+// Layout templates and the resolution of custom rects.
+TestCase {
+    name: "Layouts"
+
+    readonly property var modes: ["horizontal", "vertical", "compact"]
+    readonly property var sizes: [[540, 162], [300, 300], [960, 288], [200, 60]]
+    readonly property real gu: 18
+
+    // today's defaults
+    function cfg(over) {
+        const c = {
+            layout: {
+                mode: "auto",
+                cover: [], header: [], title: [], artist: [], album: [],
+                progress: [], elapsed: [], total: [], controls: [], bars: [],
+                seedTextSizes: { header: 0, title: 0, subtitle: 0, times: 0 }
+            },
+            bars: { show: true, side: "right", areaRatio: 0.45 },
+            panel: { spacing: 16, padding: 14 },
+            cover: { show: true }, header: { show: true }, title: { show: true },
+            artist: { show: true }, album: { show: true }, progress: { show: true },
+            elapsed: { show: true }, total: { show: true }, controls: { show: "hover" }
+        };
+        if (over)
+            over(c);
+        return c;
+    }
+
+    function overlaps(a, b) {
+        const e = 1e-9;
+        return a[0] + a[2] > b[0] + e && b[0] + b[2] > a[0] + e
+            && a[1] + a[3] > b[1] + e && b[1] + b[3] > a[1] + e;
+    }
+
+    function test_elements_in_draw_order() {
+        compare(Layouts.ELEMENTS, ["bars", "cover", "header", "title", "artist", "album",
+                                   "elapsed", "total", "progress", "controls"]);
+    }
+
+    function test_auto_picks_like_today() {
+        compare(Layouts.pickMode(cfg(), 540, 162, gu), "horizontal");
+        compare(Layouts.pickMode(cfg(), 300, 300, gu), "vertical");
+        compare(Layouts.pickMode(cfg(), 540, 60, gu), "compact");
+        compare(Layouts.pickMode(cfg(c => c.layout.mode = "vertical"), 540, 162, gu), "vertical");
+        compare(Layouts.pickMode(cfg(c => c.layout.mode = "custom"), 540, 162, gu), "horizontal");
+    }
+
+    function test_templates_inside_card() {
+        const e = 1e-9;
+        for (const m of modes) for (const s of sizes) {
+            const t = Layouts.template(m, cfg(), s[0], s[1], gu);
+            for (const id of Layouts.ELEMENTS) {
+                const r = t[id];
+                const where = `${m} ${s} ${id} ${r}`;
+                verify(r && r.length === 4, where);
+                verify(r[0] >= -e && r[1] >= -e, where);
+                verify(r[0] + r[2] <= 1 + e && r[1] + r[3] <= 1 + e, where);
+                verify(r[2] >= 0.02 - e && r[3] >= 0.02 - e, where);
+            }
+        }
+    }
+
+    function test_templates_no_overlap_except_controls() {
+        const ids = Layouts.ELEMENTS.filter(id => id !== "controls");
+        for (const m of modes) for (const s of sizes) {
+            const t = Layouts.template(m, cfg(), s[0], s[1], gu);
+            for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++)
+                verify(!overlaps(t[ids[i]], t[ids[j]]), `${m} ${s} ${ids[i]} ${t[ids[i]]} / ${ids[j]} ${t[ids[j]]}`);
+        }
+    }
+
+    function test_cover_full_height_horizontal() {
+        const c = Layouts.template("horizontal", cfg(), 960, 288, gu).cover;
+        compare(c[1], 0);
+        compare(c[3], 1);
+    }
+
+    function test_bars_side_and_ratio() {
+        const left = Layouts.template("horizontal", cfg(c => c.bars.side = "left"), 540, 162, gu);
+        verify(left.bars[0] < left.cover[0]);
+        const t = Layouts.template("horizontal", cfg(c => c.bars.areaRatio = 0.3), 540, 162, gu);
+        fuzzyCompare(t.bars[2], 0.3 * (540 - 16) / 540, 1e-6);
+    }
+
+    function test_seed_sizes_grow_title_box() {
+        const plain = Layouts.template("horizontal", cfg(), 540, 162, gu).title;
+        const seeded = Layouts.template("horizontal", cfg(c => c.layout.seedTextSizes.title = 24), 540, 162, gu).title;
+        verify(seeded[3] > plain[3]);
+        // the default boxes reproduce today's pixel sizes at the default card
+        compare(Math.round(Layouts.textPx(plain, 162)), 16);
+    }
+
+    function test_resolve_fills_empty_and_bad_rects() {
+        const c = cfg(c => {
+            c.layout.mode = "custom";
+            c.layout.title = [0.1, 0.1, 0.5, 0.2];
+            c.layout.artist = [0.1, "x", 0.5, 0.2];
+            c.layout.album = [0.1, 0.1];
+        });
+        const r = Layouts.resolve(c, 540, 162, gu);
+        const t = Layouts.template("horizontal", c, 540, 162, gu);
+        compare(r.mode, "custom");
+        compare(r.rects.title, [0.1, 0.1, 0.5, 0.2]);
+        for (const id of Layouts.ELEMENTS)
+            if (id !== "title")
+                compare(r.rects[id], t[id], id);
+    }
+
+    function test_resolve_fits_custom_rects_inside() {
+        const c = cfg(c => {
+            c.layout.mode = "custom";
+            c.layout.cover = [0.9, 0.9, 0.5, 0.5];
+            c.layout.title = [-0.2, 0.5, 1.5, 0.001];
+        });
+        const r = Layouts.resolve(c, 540, 162, gu).rects;
+        fuzzyCompare(r.cover[0], 0.5, 1e-9);
+        fuzzyCompare(r.cover[1], 0.5, 1e-9);
+        compare(r.cover[2], 0.5);
+        compare(r.title, [0, 0.5, 1, 0.02]);
+    }
+
+    function test_custom_rects_on_other_shapes() {
+        const c = cfg(c => {
+            c.layout.mode = "custom";
+            c.layout.cover = [0, 0, 0.3, 1];
+            c.layout.title = [0.35, 0.1, 0.6, 0.2];
+        });
+        const a = Layouts.resolve(c, 960, 288, gu).rects;
+        const b = Layouts.resolve(c, 200, 200, gu).rects;
+        compare(a.cover, b.cover);
+        compare(a.title, b.title);
+        const sq = Layouts.coverSquare(a.cover, 960, 288);
+        compare(sq[2], Math.min(0.3 * 960, 288));
+        fuzzyCompare(sq[0] + sq[2] / 2, 0.15 * 960, 1e-9);
+        fuzzyCompare(sq[1] + sq[2] / 2, 144, 1e-9);
+        const sq2 = Layouts.coverSquare(b.cover, 200, 200);
+        compare(sq2[2], 60);
+        fuzzyCompare(sq2[1], 70, 1e-9);
+    }
+
+    function test_visible_flags() {
+        const v = Layouts.resolve(cfg(c => {
+            c.album.show = false;
+            c.controls.show = "never";
+        }), 540, 162, gu).visible;
+        compare(v.album, false);
+        compare(v.controls, false);
+        compare(v.title, true);
+        compare(v.bars, true);
+        // compact hides what it hid before (header, album, progress row)
+        const cv = Layouts.resolve(cfg(), 540, 60, gu).visible;
+        compare(cv.header, false);
+        compare(cv.album, false);
+        compare(cv.progress, false);
+        compare(cv.title, true);
+    }
+
+    function test_textPx() {
+        compare(Layouts.textPx([0, 0, 1, 0.1], 200), 15);
+        compare(Layouts.textPx([0, 0, 1, 0.01], 200), 6);
+    }
+}
