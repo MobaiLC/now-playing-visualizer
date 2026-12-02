@@ -22,8 +22,8 @@ Item {
     implicitWidth: Math.max(presetsTab.implicitWidth, optionsTab.implicitWidth)
     implicitHeight: tab === "presets" ? presetsTab.implicitHeight : optionsTab.y + optionsTab.implicitHeight
 
-    // the real card's size in px, for the Layout tab's preview; Plasma's
-    // config page can't see the widget's size, so it keeps the default card
+    // the real card's size in px, for the Layout tab's preview (Plasma: saved
+    // by main.qml in the widget's config; the default until it is known)
     property size previewSize: Qt.size(540, 162)
 
     // Cancel needs nothing here: the helper reverts the design when this page
