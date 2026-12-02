@@ -1148,6 +1148,25 @@ class PresetFileTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(user["overrides"], {})
         self.assertEqual(helper.effective_design(user), before)
 
+    def test_export_then_import_keeps_a_v3_design(self):
+        # progress hidden, times shown: a v2 file would read as "times hidden"
+        user = helper.read_user()
+        user["overrides"] = {"progress": {"show": False}, "elapsed": {"show": True}, "total": {"show": True}}
+        write_user(user)
+        path = str(self.dir / "v3.json")
+        helper.write_preset_file(path, user)
+        self.assertEqual(json.loads(Path(path).read_text())["version"], 2)
+        before = helper.effective_design(user)
+        self.assertEqual(helper.read_preset_file(path)["design"], before)
+
+    def test_import_migrates_only_old_files(self):
+        old = {"format": helper.PRESET_FORMAT, "version": 1, "design": {"progress": {"show": False}}}
+        self.assertEqual(helper.read_preset_file(self.file("old.json", old))["design"]["elapsed"], {"show": False})
+        bare_v3 = {"progress": {"show": False}}
+        self.assertEqual(helper.read_preset_file(self.file("v3.json", bare_v3))["design"], bare_v3)
+        bare_v2 = {"progress": {"show": False, "timeSize": 11}}
+        self.assertEqual(helper.read_preset_file(self.file("v2.json", bare_v2))["design"]["total"], {"show": False})
+
     def test_export_refuses_other_files(self):
         user = helper.read_user()
         for bad in (str(self.dir / "notes.txt"), "relative.json"):

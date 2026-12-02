@@ -79,6 +79,8 @@ MAX_PRESETS = 100
 # preset files (Import / Export in Design): a real one is a few KB
 PRESET_FORMAT = "nowplaying-viz-preset"
 MAX_PRESET_FILE = 256 * 1024
+# 2: config v3 options (layout, per-element show); files below 2 are migrated on import
+PRESET_FILE_VERSION = 2
 MAX_PATH = 4096
 # imported text options and list items are cut to this length
 MAX_IMPORT_TEXT = 256
@@ -583,8 +585,21 @@ def read_preset_file(path):
     if "format" in data:
         if data.get("format") != PRESET_FORMAT or not isinstance(data.get("design"), dict):
             raise PresetFileError("file_not_preset")
-        return {"name": data.get("name"), "design": migrated_copy(data["design"])}
-    return {"name": None, "design": migrated_copy(data)}
+        design = data["design"]
+        old = not (isinstance(data.get("version"), int) and data["version"] >= PRESET_FILE_VERSION)
+        return {"name": data.get("name"), "design": migrated_copy(design) if old else design}
+    return {"name": None, "design": migrated_copy(data) if has_v2_keys(data) else data}
+
+
+def has_v2_keys(design):
+    """A bare design with options config v3 replaced (re-migrating a v3 one
+    would change it: progress.show false would hide the times)."""
+    def part(name):
+        v = design.get(name)
+        return v if isinstance(v, dict) else {}
+    return (any("size" in part(n) for n in ("title", "subtitle", "header"))
+            or "timeSize" in part("progress") or "showTimes" in part("progress")
+            or "showAlbum" in part("subtitle"))
 
 
 def effective_design(user):
@@ -617,7 +632,7 @@ def write_preset_file(path, user):
     if st is not None and not stat.S_ISREG(st.st_mode):
         raise PresetFileError("file_unwritable")
     name = user.get("preset", "lookas")
-    doc = {"format": PRESET_FORMAT, "version": 1, "name": name, "design": effective_design(user)}
+    doc = {"format": PRESET_FORMAT, "version": PRESET_FILE_VERSION, "name": name, "design": effective_design(user)}
     folder = os.path.dirname(path)
     try:
         fd, tmp = tempfile.mkstemp(dir=folder, prefix=".npv-preset-", suffix=".tmp")
