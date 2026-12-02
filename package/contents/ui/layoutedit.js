@@ -78,9 +78,8 @@ function setField(rects, id, field, value) {
 }
 
 function seedCustom(cfg, widthPx, heightPx, gridUnit) {
-    // what the user sees now: the same config as its non-custom template
-    const plain = Object.assign({}, cfg, { layout: Object.assign({}, cfg.layout, { mode: "auto" }) });
-    const rects = Layouts.resolve(plain, widthPx, heightPx, gridUnit).rects, out = {};
+    // resolve gives the template rects, or the saved custom ones with gaps filled
+    const rects = Layouts.resolve(cfg, widthPx, heightPx, gridUnit).rects, out = {};
     for (const id of Layouts.ELEMENTS)
         out[id] = rects[id].slice();
     return out;

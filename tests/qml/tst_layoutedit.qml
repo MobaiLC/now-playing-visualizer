@@ -56,6 +56,22 @@ TestCase {
             compare(s[k].length, 4);
     }
 
+    function test_seed_follows_mode() {
+        const auto = Edit.seedCustom({ layout: { mode: "auto" } }, 500, 150, 18);
+        const vert = Edit.seedCustom({ layout: { mode: "vertical" } }, 500, 150, 18);
+        verify(JSON.stringify(auto) !== JSON.stringify(vert));
+        const cust = Edit.seedCustom({ layout: { mode: "custom", title: [0.1, 0.2, 0.3, 0.1] } }, 500, 150, 18);
+        compare(JSON.stringify(cust.title), JSON.stringify([0.1, 0.2, 0.3, 0.1]));
+        compare(Object.keys(cust).length, 10);
+    }
+
+    function test_resize_tl_keeps_br_fixed() {
+        const r = Edit.resize(base(), "a", "tl", -0.1, -0.05, false).a;
+        fuzzyCompare(r[0] + r[2], 0.5, 1e-9);
+        fuzzyCompare(r[1] + r[3], 0.5, 1e-9);
+        fuzzyCompare(r[0], 0.1, 1e-9);
+    }
+
     function test_inputs_not_mutated() {
         const rs = base(), copy = JSON.stringify(rs);
         Edit.move(rs, "a", 0.1, 0.1, true);
