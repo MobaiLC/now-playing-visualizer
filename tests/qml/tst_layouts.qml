@@ -87,6 +87,23 @@ TestCase {
         compare(c[3], 1);
     }
 
+    function test_hidden_header_reflows() {
+        const off = cfg(c => c.header.show = false);
+        // horizontal: the text column re-centres in the whole height
+        const h1 = Layouts.template("horizontal", cfg(), 540, 162, gu);
+        const h0 = Layouts.template("horizontal", off, 540, 162, gu);
+        verify(h0.title[1] < h1.title[1], `${h0.title} / ${h1.title}`);
+        const mid = h0.title[1] + (h0.elapsed[1] + h0.elapsed[3] - h0.title[1]) / 2;
+        fuzzyCompare(mid, 0.5, 1e-9);
+        // vertical: the cover row starts at the top and grows
+        const v1 = Layouts.template("vertical", cfg(), 300, 300, gu);
+        const v0 = Layouts.template("vertical", off, 300, 300, gu);
+        compare(v0.cover[1], 0);
+        verify(v0.cover[3] > v1.cover[3]);
+        // the hidden header still gets a box, for custom to start from
+        verify(v0.header[3] > 0.02 && h0.header[3] > 0.02);
+    }
+
     function test_bars_side_and_ratio() {
         const left = Layouts.template("horizontal", cfg(c => c.bars.side = "left"), 540, 162, gu);
         verify(left.bars[0] < left.cover[0]);

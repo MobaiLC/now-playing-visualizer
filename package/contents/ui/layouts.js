@@ -62,9 +62,13 @@ function timesRow(out, b, x, y, w, h) {
 }
 
 // header on top, then title / artist / album / (controls) / times centred in
-// what's left, as today's text column; everything scales down if it can't fit
+// what's left, as today's text column; everything scales down if it can't fit.
+// Without the header the rest re-centres in the whole height, as today; the
+// header keeps a box at the top for custom to start from.
 function textColumn(out, b, x, y, w, h, withHeader, inlineCtl) {
     const top = withHeader ? [["header", b.header, 8]] : [];
+    if (!withHeader && !out.header)
+        out.header = [x, y, w, Math.min(b.header, h * 0.25)];
     const group = [["title", b.title, 2], ["artist", b.subtitle, 2], ["album", b.subtitle, 2]];
     if (inlineCtl)
         group.push(["controls", b.ctlH, 2]);
@@ -89,7 +93,8 @@ function textColumn(out, b, x, y, w, h, withHeader, inlineCtl) {
 function template(mode, cfg, widthPx, heightPx, gridUnit) {
     const W = Math.max(1, widthPx), H = Math.max(1, heightPx), gu = gridUnit || 18;
     const bars = cfg.bars || {}, panel = cfg.panel || {};
-    const barsShown = bars.show !== false, coverShown = !cfg.cover || cfg.cover.show !== false;
+    const shown = id => !cfg[id] || cfg[id].show !== false;
+    const barsShown = shown("bars"), coverShown = shown("cover"), headerShown = shown("header");
     const ratio = bars.areaRatio !== undefined ? bars.areaRatio : 0.45;
     const spacing = panel.spacing !== undefined ? panel.spacing : 16;
     const icon = Math.round(gu * 0.9);  // Kirigami's small icon size
@@ -108,7 +113,8 @@ function template(mode, cfg, widthPx, heightPx, gridUnit) {
         const barsH = (H - g) * ratio;
         const songH = barsShown ? H - g - barsH : H;
         out.bars = [0, H - barsH, W, barsH];
-        const hH = Math.min(b.header, songH * 0.25), rowY = hH + Math.min(8, songH * 0.05);
+        const hH = Math.min(b.header, songH * 0.25);
+        const rowY = headerShown ? hH + Math.min(8, songH * 0.05) : 0;
         const rowH = songH - rowY;
         out.header = [0, 0, W, hH];
         const side = Math.min(rowH, W * 0.4), cg = Math.min(12, W * 0.05);
@@ -146,7 +152,7 @@ function template(mode, cfg, widthPx, heightPx, gridUnit) {
             out.cover = [ix, 0, side, H];
             out.controls = [ix, (H - side) / 2, side, side];
             const tx = coverShown ? ix + side + cg : ix;
-            textColumn(out, b, tx, 0, ix + infoW - tx, H, true, !coverShown || side < gu * 3);
+            textColumn(out, b, tx, 0, ix + infoW - tx, H, headerShown, !coverShown || side < gu * 3);
         }
     }
 
@@ -168,6 +174,7 @@ function resolve(cfg, widthPx, heightPx, gridUnit) {
             if (valid(layout[id]))
                 rects[id] = fit(layout[id]);
     const visible = {};
+    // same rule as template(): only an explicit false hides
     for (const id of ELEMENTS)
         visible[id] = !cfg[id] || cfg[id].show !== false;
     visible.controls = !cfg.controls || cfg.controls.show !== "never";
