@@ -19,7 +19,7 @@ makedepends=('git' 'gettext')
 provides=('now-playing-visualizer-git')
 conflicts=('now-playing-visualizer-git')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('f6c77280a7c082b4c4391fc02d4436db7d0ac441423f376b40df8811bc9f30a8')
+sha256sums=('31306523df7ff9aaf5eccb434ecfc832f878824c979c0982ef1936e4e2bcc72c')
 
 build() {
     cd "$pkgname-$pkgver"
