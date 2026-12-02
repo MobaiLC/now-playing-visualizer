@@ -17,6 +17,7 @@ A KDE Plasma 6 desktop widget (and a desktop card for Hyprland, through quickshe
 - **Colours from the song** — the card can take its colours from the cover art (always readable) and show the cover blurred behind it.
 - **Three styles** — bars, blocks and wave, each also available in a circular mode, with five colour modes: gradient, one colour per bar, rainbow (optionally animated), colours taken from the cover art, or your Plasma accent colour. Falling peaks and glow are optional, and an equalizer shapes the bars.
 - **Adapts to its shape** — horizontal, vertical (bars below) or compact, chosen automatically from the widget's size or fixed by hand.
+- **Free layout** — in the *Layout* tab, drag and resize every element of the card on the preview, or hide the ones you do not want; start from a template and reset to it any time.
 - **Share presets** — export your design to a `.json` file and import other people's; only valid settings are kept from an imported file.
 - **Visual settings** — a live preview, presets shown as cards, tabs, Undo, and Cancel that really reverts. Under the hood, every option lives in a JSON file you can also edit by hand.
 - **Idle state** — when nothing plays it can show the last song dimmed, a "Nothing playing" card, or hide.

@@ -4,6 +4,13 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Added
+- **Free card layout**: a new *Layout* tab in the settings. Drag and resize every element (cover, header, title, artist, album, progress bar, times, controls, bars) on the preview, with snapping (hold Shift to place freely), exact X/Y/W/H in %, and an eye to show or hide each one. A starting layout (automatic, horizontal, vertical, compact) is the base, and *Reset to template* returns to it. New options `layout.*` and `title.show`, `artist.show`, `album.show`, `elapsed.show`, `total.show`.
+
+### Changed
+- Text sizes follow their box: in the templates the text grows with the card, and in a custom layout it follows the size of its element. The horizontal cover now fills the height of the song block, up to half the card's width.
+- Config version 3. `title.size`, `subtitle.size`, `header.size`, `progress.timeSize`, `subtitle.showAlbum` and `progress.showTimes` are replaced by the per-element options above. Migration is automatic: a design with custom text sizes becomes a custom layout that keeps them, and times stay hidden if the progress bar was hidden.
+
 ## [0.4.1] - 2026-11-22
 
 After updating, restart the helper service (`systemctl --user restart nowplaying-viz`): the settings window needs the new helper (one design editor at a time). The protocol stays 3.
