@@ -270,18 +270,23 @@ def migrate_design(sec):
         v = sec.get(name)
         return v if isinstance(v, dict) else {}
 
+    def slot(name):  # a malformed (non-dict) value there is replaced
+        if not isinstance(sec.get(name), dict):
+            sec[name] = {}
+        return sec[name]
+
     if part("subtitle").pop("showAlbum", True) is False:
-        sec.setdefault("album", {})["show"] = False
+        slot("album")["show"] = False
     if part("progress").pop("showTimes", True) is False:
         for name in ("elapsed", "total"):
-            sec.setdefault(name, {})["show"] = False
+            slot(name)["show"] = False
     seeds = {}
     for name, key, seed, default in _OLD_SIZES:
         size = part(name).pop(key, default)
         if size != default and isinstance(size, int) and not isinstance(size, bool):
             seeds[seed] = size
     if seeds:
-        layout = sec.setdefault("layout", {})
+        layout = slot("layout")
         layout["mode"] = "custom"
         layout["seedTextSizes"] = seeds
 

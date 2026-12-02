@@ -226,6 +226,21 @@ class MigrationV3Tests(unittest.TestCase):
         self.assertNotIn("size", o.get("title", {}))
         self.assertEqual(user["presets"]["big"]["layout"]["seedTextSizes"], {"header": 20})
 
+    def test_v2_malformed_targets_do_not_crash(self):
+        for sec in ({"layout": 5, "title": {"size": 24}},
+                    {"album": "x", "subtitle": {"showAlbum": False}},
+                    {"elapsed": [], "total": None, "progress": {"showTimes": False}}):
+            user = {"version": 2, "overrides": sec}
+            helper.migrate(user)
+        self.assertEqual(user["overrides"]["elapsed"], {"show": False})
+
+    def test_read_preset_file_migrates_old_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "old.json")
+            Path(path).write_text(json.dumps({"subtitle": {"showAlbum": False}}))
+            got = helper.read_preset_file(path)
+        self.assertEqual(got["design"]["album"], {"show": False})
+
     def test_import_old_preset_file_migrates(self):
         # a 0.4.x export: format 1, old keys
         design, _dropped = helper.clean_design(helper.migrated_copy({"subtitle": {"showAlbum": False, "size": 18}}))
