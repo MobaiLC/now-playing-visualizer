@@ -4,6 +4,8 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-02
+
 After updating, restart the helper service (`systemctl --user restart nowplaying-viz`): the protocol went from 3 to 4 (layout options), and the widget warns when the running service is older.
 
 ### Added
@@ -12,6 +14,8 @@ After updating, restart the helper service (`systemctl --user restart nowplaying
 ### Changed
 - Text sizes follow their box: in the templates the text grows with the card, and in a custom layout it follows the size of its element. The horizontal cover now fills the height of the song block, up to half the card's width.
 - Config version 3. `title.size`, `subtitle.size`, `header.size`, `progress.timeSize`, `subtitle.showAlbum` and `progress.showTimes` are replaced by the per-element options above. Migration is automatic: custom text sizes are kept (the starting layout stays what it was and sizes its text from them), and times stay hidden if the progress bar was hidden.
+### Fixed
+- Hyprland card: right-clicking it opens the settings window again with current quickshell builds.
 
 ## [0.4.1] - 2026-11-22
 
