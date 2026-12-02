@@ -130,7 +130,9 @@ function template(mode, cfg, widthPx, heightPx, gridUnit) {
         const left = bars.side === "left";
         const ix = barsShown && left ? barsW + g : 0;
         out.bars = [left ? 0 : W - barsW, 0, barsW, H];
-        const side = Math.min(H, infoW * 0.4);
+        // horizontal: the cover takes the song block's full height, up to half
+        // its width (text keeps the other half); compact keeps today's 0.4
+        const side = Math.min(H, infoW * (mode === "compact" ? 0.4 : 0.5));
         if (mode === "compact") {
             const cg = Math.min(10, infoW * 0.03);
             const ctlW = Math.min(b.ctlW, infoW * 0.3), ctlH = Math.min(b.ctlH, H);

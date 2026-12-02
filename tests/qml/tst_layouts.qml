@@ -104,6 +104,23 @@ TestCase {
         verify(v0.header[3] > 0.02 && h0.header[3] > 0.02);
     }
 
+    // inner px of the song block: the card minus the bars and the spacing
+    function songW(innerW) {
+        return (innerW - 16) * (1 - 0.45);
+    }
+
+    function test_cover_square_fills_height_up_to_half_width() {
+        // 540x162 card: inner 512x134, the cover is the full inner height
+        let r = Layouts.template("horizontal", cfg(), 512, 134, gu).cover;
+        fuzzyCompare(Layouts.coverSquare(r, 512, 134)[2], 134, 1e-6);
+        // 960x288 card: inner 932x260; half the song block (251.9) is the limit
+        r = Layouts.template("horizontal", cfg(), 932, 260, gu).cover;
+        fuzzyCompare(Layouts.coverSquare(r, 932, 260)[2], Math.min(260, 0.5 * songW(932)), 1e-6);
+        // a narrow song block: half its width
+        r = Layouts.template("horizontal", cfg(), 272, 172, gu).cover;
+        fuzzyCompare(Layouts.coverSquare(r, 272, 172)[2], 0.5 * songW(272), 1e-6);
+    }
+
     function test_bars_side_and_ratio() {
         const left = Layouts.template("horizontal", cfg(c => c.bars.side = "left"), 540, 162, gu);
         verify(left.bars[0] < left.cover[0]);
