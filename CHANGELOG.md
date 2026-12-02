@@ -9,7 +9,7 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 
 ### Changed
 - Text sizes follow their box: in the templates the text grows with the card, and in a custom layout it follows the size of its element. The horizontal cover now fills the height of the song block, up to half the card's width.
-- Config version 3. `title.size`, `subtitle.size`, `header.size`, `progress.timeSize`, `subtitle.showAlbum` and `progress.showTimes` are replaced by the per-element options above. Migration is automatic: a design with custom text sizes becomes a custom layout that keeps them, and times stay hidden if the progress bar was hidden.
+- Config version 3. `title.size`, `subtitle.size`, `header.size`, `progress.timeSize`, `subtitle.showAlbum` and `progress.showTimes` are replaced by the per-element options above. Migration is automatic: custom text sizes are kept (the starting layout stays what it was and sizes its text from them), and times stay hidden if the progress bar was hidden.
 
 ## [0.4.1] - 2026-11-22
 

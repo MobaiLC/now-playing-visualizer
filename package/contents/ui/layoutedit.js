@@ -85,21 +85,24 @@ function seedCustom(cfg, widthPx, heightPx, gridUnit) {
     return out;
 }
 
+const SEEDS = ["header", "title", "subtitle", "times"];
+
 // What one edit writes, as { path: value } for DesignPage.s(). The first edit
-// away from a template also switches to custom, seeded with `seed` (what the
-// card shows now), with the template's text sizes dropped. `visible` is the
-// current resolve().visible: compact hides some elements without their show
-// flag, so those get show = false or custom would bring them back.
+// away from a template (or from a custom layout still sized by migrated text
+// seeds) also switches to custom, seeded with `seed` (what the card shows now),
+// with the text seeds dropped: the rects carry the sizes from then on.
+// `visible` is the current resolve().visible: compact hides some elements
+// without their show flag, so those get show = false or custom would bring them back.
 function changes(cfg, seed, visible, id, rect) {
-    const out = {};
-    if ((cfg.layout || {}).mode !== "custom") {
+    const out = {}, layout = cfg.layout || {}, seeds = layout.seedTextSizes || {};
+    if (layout.mode !== "custom" || SEEDS.some(k => seeds[k] > 0)) {
         out["layout.mode"] = "custom";
         for (const k of Layouts.ELEMENTS) {
             out["layout." + k] = seed[k];
             if (!visible[k] && cfg[k] && cfg[k].show === true)
                 out[k + ".show"] = false;
         }
-        for (const k of ["header", "title", "subtitle", "times"])
+        for (const k of SEEDS)
             out["layout.seedTextSizes." + k] = 0;
     }
     out["layout." + id] = rect;

@@ -80,6 +80,8 @@ ColumnLayout {
     function resetToTemplate() {
         for (const id of Layouts.ELEMENTS)
             page.s("layout." + id, []);
+        for (const k of Edit.SEEDS)
+            page.s("layout.seedTextSizes." + k, 0);
         page.s("layout.mode", "auto");
     }
 

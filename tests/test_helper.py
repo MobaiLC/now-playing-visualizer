@@ -233,10 +233,16 @@ class MigrationV3Tests(unittest.TestCase):
                 "presets": {"big": {"header": {"size": 20}}}}
         helper.migrate(user)
         o = user["overrides"]
-        self.assertEqual(o["layout"]["mode"], "custom")
+        # sizes are kept as seeds; the layout mode stays what it was
+        self.assertNotIn("mode", o["layout"])
         self.assertEqual(o["layout"]["seedTextSizes"], {"title": 24, "times": 14})
         self.assertNotIn("size", o.get("title", {}))
         self.assertEqual(user["presets"]["big"]["layout"]["seedTextSizes"], {"header": 20})
+
+    def test_v2_explicit_layout_mode_is_kept(self):
+        user = {"version": 2, "overrides": {"layout": {"mode": "vertical"}, "title": {"size": 20}}}
+        helper.migrate(user)
+        self.assertEqual(user["overrides"]["layout"], {"mode": "vertical", "seedTextSizes": {"title": 20}})
 
     def test_v2_malformed_targets_do_not_crash(self):
         for sec in ({"layout": 5, "title": {"size": 24}},

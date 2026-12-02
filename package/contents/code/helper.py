@@ -265,7 +265,7 @@ _OLD_SIZES = (("header", "size", "header", 12), ("title", "size", "title", 16),
 
 def migrate_design(sec):
     """v2 to v3 for one design section (overrides, a preset, an imported file):
-    show flags move to per-element ones, custom text sizes seed the custom layout."""
+    show flags move to per-element ones, custom text sizes become layout seeds."""
     def part(name):
         v = sec.get(name)
         return v if isinstance(v, dict) else {}
@@ -289,10 +289,8 @@ def migrate_design(sec):
         size = part(name).pop(key, default)
         if size != default and isinstance(size, int) and not isinstance(size, bool):
             seeds[seed] = size
-    if seeds:
-        layout = slot("layout")
-        layout["mode"] = "custom"
-        layout["seedTextSizes"] = seeds
+    if seeds:  # the templates size their text boxes from these, in every mode
+        slot("layout")["seedTextSizes"] = seeds
 
 
 def migrated_copy(design):

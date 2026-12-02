@@ -231,6 +231,11 @@ TestCase {
         compare(cv.visible.elapsed, false);
         compare(cv.visible.total, false);
         compare(cv.visible.title, true);
+        // migrated text sizes (seeds) don't turn compact into custom
+        const cs = Layouts.resolve(cfg(c => c.layout.seedTextSizes.title = 20), 540, 40, gu);
+        compare(cs.mode, "compact");
+        for (const id of ["header", "album", "progress", "elapsed", "total"])
+            compare(cs.visible[id], false, id);
         // custom at the same size: only the show flags count
         const cu = Layouts.resolve(cfg(c => c.layout.mode = "custom"), 540, 40, gu).visible;
         for (const id of ["header", "album", "progress", "elapsed", "total"])

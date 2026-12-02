@@ -124,6 +124,28 @@ TestCase {
         fuzzyCompare(t.page.pending["layout.title"][2], before[2] + 0.05, 1e-9);
     }
 
+    // a v2 config migrated by an earlier build: custom, but sized by seeds
+    function test_first_edit_of_seeded_custom_freezes_rects_and_drops_seeds() {
+        const t = layoutPage("custom");
+        t.ed.selected = "title";
+        t.ed.moveSelected(0, 0.01, false);
+        const p = t.page.pending;
+        const rects = Object.keys(p).filter(k => /^layout\.[a-z]+$/.test(k) && k !== "layout.mode");
+        compare(rects.length, 10);
+        for (const k of ["header", "title", "subtitle", "times"])
+            compare(p["layout.seedTextSizes." + k], 0);
+        t.page.flushNow();
+        t.ed.moveSelected(0, 0.01, false);
+        compare(Object.keys(t.page.pending), ["layout.title"]);
+    }
+
+    function test_reset_to_template_drops_seeds() {
+        const t = layoutPage("horizontal");
+        t.ed.resetToTemplate();
+        for (const k of ["header", "title", "subtitle", "times"])
+            compare(t.page.pending["layout.seedTextSizes." + k], 0);
+    }
+
     function test_compact_hidden_elements_stay_hidden_in_custom() {
         const t = layoutPage("compact");
         t.ed.selected = "title";
