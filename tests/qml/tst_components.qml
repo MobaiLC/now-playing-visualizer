@@ -15,7 +15,7 @@ TestCase {
 
     function test_compiles_data() {
         return ["main.qml", "NowPlaying.qml", "Card.qml", "Bars.qml", "Helper.qml", "Launcher.qml", "MprisSource.qml",
-                "configDesign.qml", "configApps.qml", "DesignPage.qml", "AudioPage.qml",
+                "configDesign.qml", "configApps.qml", "DesignPage.qml", "LayoutEditor.qml", "AudioPage.qml",
                 "../quickshell/shell.qml", "../settings/settings.qml"].map(f => ({ tag: f, file: f }));
     }
     function test_compiles(data) {

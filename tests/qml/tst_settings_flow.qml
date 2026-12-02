@@ -63,4 +63,71 @@ TestCase {
         // the answer to Apply doesn't close the window
         compare(Flow.next(s.state, "ack", false).actions, []);
     }
+
+    // ---- Layout tab ----------------------------------------------------------
+    // DesignPage with a bad --port, so no helper is contacted; the edits stay
+    // in page.pending, which is what would be sent as one setDesign.
+    function layoutPage(mode) {
+        const c = Qt.createComponent("../../package/contents/ui/DesignPage.qml");
+        if (c.status === Component.Error && /module "[^"]+" (is not installed|plugin "[^"]+" not found)/.test(c.errorString()))
+            skip(c.errorString().trim());
+        verify(c.status === Component.Ready, c.errorString());
+        const page = createTemporaryObject(c, this, { commandLine: ["qml", "--port", "bad"], tab: "layout", width: 800 });
+        page.d = {
+            layout: {
+                mode: mode,
+                cover: [], header: [], title: [], artist: [], album: [],
+                progress: [], elapsed: [], total: [], controls: [], bars: [],
+                seedTextSizes: { header: 12, title: 16, subtitle: 12, times: 11 }
+            },
+            // no "panel": the preview cards wait for it, and would need the
+            // whole config; the layout maths falls back to today's spacing
+            bars: { show: true, side: "right", areaRatio: 0.45 },
+            cover: { show: true }, header: { show: true }, title: { show: true },
+            artist: { show: true }, album: { show: true }, progress: { show: true },
+            elapsed: { show: true }, total: { show: true }, controls: { show: "hover" }
+        };
+        const ed = findChild(page, "layoutEditor");
+        verify(ed, "no layoutEditor in DesignPage");
+        tryVerify(() => ed.innerW > 0 && ed.innerH > 0);
+        return { page: page, ed: ed };
+    }
+
+    function test_first_drag_switches_to_custom() {
+        const t = layoutPage("horizontal");
+        t.ed.selected = "title";
+        const before = t.ed.rects.title.slice();
+        t.ed.moveSelected(0.1, 0);
+        const p = t.page.pending;
+        compare(p["layout.mode"], "custom");
+        const rects = Object.keys(p).filter(k => /^layout\.[a-z]+$/.test(k) && k !== "layout.mode");
+        compare(rects.length, 10);
+        for (const k of ["header", "title", "subtitle", "times"])
+            compare(p["layout.seedTextSizes." + k], 0);
+        // snapping may shift it by up to SNAP (0.015)
+        fuzzyCompare(p["layout.title"][0], before[0] + 0.1, 0.0151);
+        compare(p["layout.title"][2], before[2]);
+        compare(t.page.g("layout.mode"), "custom");
+    }
+
+    function test_later_edits_write_only_their_rect() {
+        const t = layoutPage("horizontal");
+        t.ed.selected = "title";
+        t.ed.moveSelected(0.1, 0);
+        t.page.flushNow();
+        const before = t.ed.rects.title.slice();
+        t.ed.resizeSelected("br", 0.05, 0.05, false);
+        compare(Object.keys(t.page.pending), ["layout.title"]);
+        fuzzyCompare(t.page.pending["layout.title"][2], before[2] + 0.05, 1e-9);
+    }
+
+    function test_compact_hidden_elements_stay_hidden_in_custom() {
+        const t = layoutPage("compact");
+        t.ed.selected = "title";
+        t.ed.moveSelected(0, 0.01, false);
+        const p = t.page.pending;
+        for (const id of ["header", "album", "progress", "elapsed", "total"])
+            compare(p[id + ".show"], false, id);
+        verify(!("title.show" in p));
+    }
 }

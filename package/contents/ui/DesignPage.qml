@@ -20,7 +20,11 @@ Item {
     id: page
 
     implicitWidth: Math.max(presetsTab.implicitWidth, optionsTab.implicitWidth)
-    implicitHeight: tab === "presets" ? presetsTab.implicitHeight : optionsTab.implicitHeight
+    implicitHeight: tab === "presets" ? presetsTab.implicitHeight : optionsTab.y + optionsTab.implicitHeight
+
+    // the real card's size in px, for the Layout tab's preview; Plasma's
+    // config page can't see the widget's size, so it keeps the default card
+    property size previewSize: Qt.size(540, 162)
 
     // Cancel needs nothing here: the helper reverts the design when this page
     // disconnects without a commit.
@@ -158,7 +162,8 @@ Item {
         return Array.isArray(cond) ? cond.includes(v) : v === cond;
     }
     function shown(spec) {
-        if (spec.hidden || spec.internal)
+        // layout.mode: the Layout tab's editor has its own combo for it
+        if (spec.hidden || spec.internal || spec.key === "layout.mode")
             return false;
         for (const k in (spec.when || {}))
             if (!matches(k, spec.when[k]))
@@ -719,10 +724,22 @@ Item {
     }
 
     // ---- option tabs, generated from schema.json -------------------------------
+    LayoutEditor {
+        id: layoutEditor
+        objectName: "layoutEditor"
+        anchors.left: parent.left
+        anchors.right: parent.right
+        page: page
+        cardSize: page.previewSize
+        enabled: !page.busy
+        visible: page.tab === "layout"
+    }
+
     Kirigami.FormLayout {
         id: optionsTab
         anchors.left: parent.left
         anchors.right: parent.right
+        anchors.top: layoutEditor.visible ? layoutEditor.bottom : parent.top
         enabled: !page.busy
         visible: page.tab !== "presets"
 
