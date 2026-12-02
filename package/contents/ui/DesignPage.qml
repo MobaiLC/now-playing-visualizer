@@ -158,7 +158,7 @@ Item {
         return Array.isArray(cond) ? cond.includes(v) : v === cond;
     }
     function shown(spec) {
-        if (spec.hidden)
+        if (spec.hidden || spec.internal)
             return false;
         for (const k in (spec.when || {}))
             if (!matches(k, spec.when[k]))
@@ -177,7 +177,7 @@ Item {
                 continue;
             out.push({ kind: "section", group: grp.id, label: grp.label });
             for (const spec of schema.options) {
-                if (spec.group === grp.id && !spec.hidden)
+                if (spec.group === grp.id && !spec.hidden && !spec.internal)
                     out.push({ kind: "option", group: grp.id, key: spec.key, spec: spec });
             }
         }
@@ -205,8 +205,11 @@ Item {
         return "#" + h(c.r) + h(c.g) + h(c.b) + (c.a < 0.999 ? h(c.a) : "");
     }
 
+    // for tests: `--port bad` keeps the page off the real helper
+    property var commandLine: Qt.application.arguments
     Helper {
         id: helper
+        commandLine: page.commandLine
         topics: ["config", "schema", "presets", "bars"]
         onSchemaReceived: schema => page.schema = schema
         onDesignReceived: web => {
