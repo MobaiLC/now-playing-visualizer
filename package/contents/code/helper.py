@@ -280,6 +280,10 @@ def migrate_design(sec):
     if part("progress").pop("showTimes", True) is False:
         for name in ("elapsed", "total"):
             slot(name)["show"] = False
+    # the times used to sit in the progress row: hiding the bar hid them too
+    if part("progress").get("show") is False:
+        for name in ("elapsed", "total"):
+            slot(name).setdefault("show", False)
     seeds = {}
     for name, key, seed, default in _OLD_SIZES:
         size = part(name).pop(key, default)

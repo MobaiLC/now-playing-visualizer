@@ -210,6 +210,18 @@ class MigrationV3Tests(unittest.TestCase):
         self.assertNotIn("showAlbum", o.get("subtitle", {}))
         self.assertNotIn("showTimes", o.get("progress", {}))
 
+    def test_v2_hidden_progress_hides_times(self):
+        user = {"version": 2, "overrides": {"progress": {"show": False}},
+                "presets": {"p": {"progress": {"show": False}, "total": {"show": True}}}}
+        helper.migrate(user)
+        o = user["overrides"]
+        self.assertEqual(o["progress"], {"show": False})
+        self.assertEqual(o["elapsed"], {"show": False})
+        self.assertEqual(o["total"], {"show": False})
+        # an explicit flag in the section wins
+        self.assertEqual(user["presets"]["p"]["total"], {"show": True})
+        self.assertEqual(user["presets"]["p"]["elapsed"], {"show": False})
+
     def test_v2_default_sizes_are_just_dropped(self):
         user = {"version": 2, "overrides": {"title": {"size": 16, "bold": False}}}
         helper.migrate(user)
