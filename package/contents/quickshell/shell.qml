@@ -16,10 +16,11 @@ ShellRoot {
         id: nowPlaying
     }
 
-    // right-click on the card opens the settings window (own file, found from this one)
+    // right-click on the card opens the settings window; shellDir, not resolvedUrl:
+    // quickshell blocks URLs outside the shell folder (qrc:/qs-blackhole)
     Process {
         id: settingsWindow
-        command: ["python3", "-I", Qt.resolvedUrl("../code/cli.py").toString().replace("file://", ""), "settings"]
+        command: ["python3", "-I", Quickshell.shellDir + "/../code/cli.py", "settings"]
     }
 
     readonly property var desk: nowPlaying.cfg.desktop
