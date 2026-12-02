@@ -183,6 +183,56 @@ class MigrationTests(unittest.TestCase):
         self.assertFalse(helper.migrate({"version": helper.CONFIG_VERSION}))
 
 
+class RectTests(unittest.TestCase):
+    def test_rect_coerce(self):
+        spec = {"type": "rect", "default": []}
+        self.assertEqual(helper.coerce([], spec), [])
+        self.assertEqual(helper.coerce([0.1, 0.2, 0.3, 0.4], spec), [0.1, 0.2, 0.3, 0.4])
+        self.assertEqual(helper.coerce([2, -1, 5, 0.001], spec), [1, 0, 1, 0.02])
+        for bad in ([0.5], "x", [0.1, 0.2, "a", 0.4], [True, 0, 0.5, 0.5], None):
+            self.assertIs(helper.coerce(bad, spec), helper._INVALID)
+
+    def test_internal_options_are_design_but_not_ui(self):
+        opts = helper.design_options()
+        self.assertIn("layout.cover", opts)
+        self.assertIn("layout.seedTextSizes.title", opts)
+        self.assertTrue(opts["layout.cover"].get("internal"))
+
+
+class MigrationV3Tests(unittest.TestCase):
+    def test_v2_renames_show_flags(self):
+        user = {"version": 2, "overrides": {"subtitle": {"showAlbum": False}, "progress": {"showTimes": False}}}
+        self.assertTrue(helper.migrate(user))
+        o = user["overrides"]
+        self.assertEqual(o["album"], {"show": False})
+        self.assertEqual(o["elapsed"], {"show": False})
+        self.assertEqual(o["total"], {"show": False})
+        self.assertNotIn("showAlbum", o.get("subtitle", {}))
+        self.assertNotIn("showTimes", o.get("progress", {}))
+
+    def test_v2_default_sizes_are_just_dropped(self):
+        user = {"version": 2, "overrides": {"title": {"size": 16, "bold": False}}}
+        helper.migrate(user)
+        self.assertEqual(user["overrides"]["title"], {"bold": False})
+        self.assertNotIn("layout", user["overrides"])
+
+    def test_v2_custom_sizes_seed_custom_layout(self):
+        user = {"version": 2, "overrides": {"title": {"size": 24}, "progress": {"timeSize": 14}},
+                "presets": {"big": {"header": {"size": 20}}}}
+        helper.migrate(user)
+        o = user["overrides"]
+        self.assertEqual(o["layout"]["mode"], "custom")
+        self.assertEqual(o["layout"]["seedTextSizes"], {"title": 24, "times": 14})
+        self.assertNotIn("size", o.get("title", {}))
+        self.assertEqual(user["presets"]["big"]["layout"]["seedTextSizes"], {"header": 20})
+
+    def test_import_old_preset_file_migrates(self):
+        # a 0.4.x export: format 1, old keys
+        design, _dropped = helper.clean_design(helper.migrated_copy({"subtitle": {"showAlbum": False, "size": 18}}))
+        self.assertEqual(design["album"]["show"], False)
+        self.assertEqual(design["layout"]["seedTextSizes"]["subtitle"], 18)
+
+
 class DesignEditTests(unittest.TestCase):
     def setUp(self):
         write_user(helper.default_user_config())

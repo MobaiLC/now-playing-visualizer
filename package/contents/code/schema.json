@@ -1,8 +1,9 @@
 {
   "$comment": "Single source of truth for every option: type, default, range, label and when it is shown. The helper builds the defaults and validates config.json from this file; the Design page is generated from it; docs/CONFIG.md is generated from it. Labels are English msgids translated through the plasmoid's gettext catalog.",
-  "version": 2,
+  "version": 3,
   "tabs": [
     { "id": "presets", "label": "Presets" },
+    { "id": "layout", "label": "Layout" },
     { "id": "style", "label": "Style" },
     { "id": "colors", "label": "Colors" },
     { "id": "motion", "label": "Motion" },
@@ -10,6 +11,7 @@
     { "id": "advanced", "label": "Advanced" }
   ],
   "groups": [
+    { "id": "layout", "tab": "layout", "label": "Layout" },
     { "id": "bars", "tab": "style", "label": "Bars" },
     { "id": "blocks", "tab": "style", "label": "Blocks" },
     { "id": "wave", "tab": "style", "label": "Wave" },
@@ -34,7 +36,7 @@
       ]
     },
     "bars.side": {
-      "group": "bars", "type": "enum", "default": "right", "label": "Side",
+      "group": "bars", "type": "enum", "default": "right", "label": "Side", "whenNot": { "layout.mode": "custom" },
       "values": [
         { "value": "right", "label": "Right" },
         { "value": "left", "label": "Left" }
@@ -44,7 +46,7 @@
     "bars.circle.size": { "group": "bars", "type": "real", "default": 0.45, "min": 0.1, "max": 0.9, "display": "percent", "label": "Center hole", "when": { "bars.circle.enabled": true } },
     "bars.circle.rotation": { "group": "bars", "type": "int", "default": 0, "min": 0, "max": 360, "unit": "°", "slider": true, "label": "Rotation", "when": { "bars.circle.enabled": true } },
     "bars.count": { "group": "bars", "type": "int", "default": 24, "min": 4, "max": 128, "label": "Number of bars" },
-    "bars.areaRatio": { "group": "bars", "type": "real", "default": 0.45, "min": 0.15, "max": 0.85, "display": "percent", "label": "Width of the bar area" },
+    "bars.areaRatio": { "group": "bars", "type": "real", "default": 0.45, "min": 0.15, "max": 0.85, "display": "percent", "label": "Width of the bar area", "whenNot": { "layout.mode": "custom" } },
     "bars.width": { "group": "bars", "type": "int", "default": 0, "min": 0, "max": 60, "unit": "px", "label": "Bar width (0 = automatic)" },
     "bars.gap": { "group": "bars", "type": "int", "default": 4, "min": 0, "max": 30, "unit": "px", "label": "Gap" },
     "bars.radius": { "group": "bars", "type": "int", "default": 0, "min": 0, "max": 30, "unit": "px", "label": "Corner radius" },
@@ -128,14 +130,29 @@
     "bars.silenceDelay": { "group": "motion", "type": "int", "default": 2, "min": 1, "max": 30, "unit": "s", "label": "Seconds of silence", "when": { "bars.hideWhenSilent": true } },
 
     "layout.mode": {
-      "group": "controls", "type": "enum", "default": "auto", "label": "Layout",
+      "group": "layout", "type": "enum", "default": "auto", "label": "Layout",
       "values": [
         { "value": "auto", "label": "Automatic (follows the widget's shape)" },
         { "value": "horizontal", "label": "Horizontal" },
         { "value": "vertical", "label": "Vertical (bars below)" },
-        { "value": "compact", "label": "Compact (cover, title and bars)" }
+        { "value": "compact", "label": "Compact (cover, title and bars)" },
+        { "value": "custom", "label": "Custom" }
       ]
     },
+    "layout.cover": { "group": "layout", "type": "rect", "default": [], "internal": true, "label": "Position of the cover (set by the layout editor)" },
+    "layout.header": { "group": "layout", "type": "rect", "default": [], "internal": true, "label": "Position of the header (set by the layout editor)" },
+    "layout.title": { "group": "layout", "type": "rect", "default": [], "internal": true, "label": "Position of the title (set by the layout editor)" },
+    "layout.artist": { "group": "layout", "type": "rect", "default": [], "internal": true, "label": "Position of the artist (set by the layout editor)" },
+    "layout.album": { "group": "layout", "type": "rect", "default": [], "internal": true, "label": "Position of the album (set by the layout editor)" },
+    "layout.progress": { "group": "layout", "type": "rect", "default": [], "internal": true, "label": "Position of the progress (set by the layout editor)" },
+    "layout.elapsed": { "group": "layout", "type": "rect", "default": [], "internal": true, "label": "Position of the elapsed (set by the layout editor)" },
+    "layout.total": { "group": "layout", "type": "rect", "default": [], "internal": true, "label": "Position of the total (set by the layout editor)" },
+    "layout.controls": { "group": "layout", "type": "rect", "default": [], "internal": true, "label": "Position of the controls (set by the layout editor)" },
+    "layout.bars": { "group": "layout", "type": "rect", "default": [], "internal": true, "label": "Position of the bars (set by the layout editor)" },
+    "layout.seedTextSizes.header": { "group": "layout", "type": "int", "default": 0, "min": 0, "max": 40, "internal": true, "label": "Starting size of the header text (0 = none)" },
+    "layout.seedTextSizes.title": { "group": "layout", "type": "int", "default": 0, "min": 0, "max": 40, "internal": true, "label": "Starting size of the title text (0 = none)" },
+    "layout.seedTextSizes.subtitle": { "group": "layout", "type": "int", "default": 0, "min": 0, "max": 40, "internal": true, "label": "Starting size of the subtitle text (0 = none)" },
+    "layout.seedTextSizes.times": { "group": "layout", "type": "int", "default": 0, "min": 0, "max": 40, "internal": true, "label": "Starting size of the times text (0 = none)" },
     "controls.show": {
       "group": "controls", "type": "enum", "default": "hover", "label": "Player controls",
       "values": [
@@ -171,7 +188,7 @@
     "panel.borderWidth": { "group": "panel", "type": "int", "default": 1, "min": 0, "max": 6, "unit": "px", "label": "Border width" },
     "panel.radius": { "group": "panel", "type": "int", "default": 14, "min": 0, "max": 40, "unit": "px", "label": "Panel corner radius" },
     "panel.padding": { "group": "panel", "type": "int", "default": 14, "min": 0, "max": 40, "unit": "px", "label": "Inner margin" },
-    "panel.spacing": { "group": "panel", "type": "int", "default": 16, "min": 0, "max": 40, "unit": "px", "label": "Spacing between song and bars" },
+    "panel.spacing": { "group": "panel", "type": "int", "default": 16, "min": 0, "max": 40, "unit": "px", "label": "Spacing between song and bars", "whenNot": { "layout.mode": "custom" } },
     "panel.whenIdle": {
       "group": "panel", "type": "enum", "default": "last", "label": "When nothing is playing",
       "values": [
@@ -186,22 +203,21 @@
     "header.show": { "group": "panel", "type": "bool", "default": true, "label": "Header text" },
     "header.text": { "group": "panel", "type": "string", "default": "", "label": "Header template (empty = \"Listening to {title}\")", "when": { "header.show": true } },
     "header.color": { "group": "panel", "type": "color", "default": "#ffffffcc", "label": "Header color", "when": { "header.show": true } },
-    "header.size": { "group": "panel", "type": "int", "default": 12, "min": 8, "max": 30, "unit": "px", "label": "Header size", "when": { "header.show": true } },
     "cover.show": { "group": "panel", "type": "bool", "default": true, "label": "Cover art" },
     "cover.radius": { "group": "panel", "type": "int", "default": 8, "min": 0, "max": 60, "unit": "px", "label": "Cover corner radius", "when": { "cover.show": true } },
+    "title.show": { "group": "panel", "type": "bool", "default": true, "label": "Show title" },
+    "artist.show": { "group": "panel", "type": "bool", "default": true, "label": "Show artist" },
+    "album.show": { "group": "panel", "type": "bool", "default": true, "label": "Show album" },
+    "elapsed.show": { "group": "panel", "type": "bool", "default": true, "label": "Show elapsed time" },
+    "total.show": { "group": "panel", "type": "bool", "default": true, "label": "Show total time" },
     "title.color": { "group": "panel", "type": "color", "default": "#ffffff", "label": "Title color" },
-    "title.size": { "group": "panel", "type": "int", "default": 16, "min": 8, "max": 40, "unit": "px", "label": "Title size" },
     "title.bold": { "group": "panel", "type": "bool", "default": true, "label": "Bold title" },
     "subtitle.color": { "group": "panel", "type": "color", "default": "#ffffffb3", "label": "Text color" },
-    "subtitle.size": { "group": "panel", "type": "int", "default": 12, "min": 8, "max": 30, "unit": "px", "label": "Text size" },
-    "subtitle.showAlbum": { "group": "panel", "type": "bool", "default": true, "label": "Show album / source" },
     "progress.show": { "group": "panel", "type": "bool", "default": true, "label": "Progress bar" },
     "progress.color": { "group": "panel", "type": "color", "default": "#ffffff", "label": "Progress color", "when": { "progress.show": true } },
     "progress.trackColor": { "group": "panel", "type": "color", "default": "#ffffff2e", "label": "Progress background", "when": { "progress.show": true } },
     "progress.height": { "group": "panel", "type": "int", "default": 3, "min": 1, "max": 12, "unit": "px", "label": "Progress thickness", "when": { "progress.show": true } },
-    "progress.showTimes": { "group": "panel", "type": "bool", "default": true, "label": "Show times", "when": { "progress.show": true } },
-    "progress.timeColor": { "group": "panel", "type": "color", "default": "#ffffffd9", "label": "Time color", "when": { "progress.show": true, "progress.showTimes": true } },
-    "progress.timeSize": { "group": "panel", "type": "int", "default": 11, "min": 8, "max": 24, "unit": "px", "label": "Time size", "when": { "progress.show": true, "progress.showTimes": true } },
+    "progress.timeColor": { "group": "panel", "type": "color", "default": "#ffffffd9", "label": "Time color", "when": { "progress.show": true } },
 
     "desktop.monitor": { "group": "desktop", "type": "string", "default": "", "hidden": true, "label": "Monitor name, e.g. DP-1 (empty = first screen) (Hyprland card)" },
     "desktop.anchor": {
