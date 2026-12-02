@@ -21,9 +21,11 @@ function pickMode(cfg, widthPx, heightPx, gridUnit) {
     const m = (cfg.layout && cfg.layout.mode) || "auto";
     if (m !== "auto" && m !== "custom")
         return m;
-    if (heightPx < (gridUnit || 18) * 4.5)
+    // sizes are inner; today's switch points are on the card's outer size
+    const pad = 2 * (cfg.panel && cfg.panel.padding !== undefined ? cfg.panel.padding : 14);
+    if (heightPx + pad < (gridUnit || 18) * 4.5)
         return "compact";
-    return widthPx / Math.max(1, heightPx) < 1.3 ? "vertical" : "horizontal";
+    return (widthPx + pad) / Math.max(1, heightPx + pad) < 1.3 ? "vertical" : "horizontal";
 }
 
 function textPx(rect, innerHeightPx) {

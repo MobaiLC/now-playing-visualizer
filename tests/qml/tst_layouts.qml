@@ -47,7 +47,12 @@ TestCase {
     function test_auto_picks_like_today() {
         compare(Layouts.pickMode(cfg(), 540, 162, gu), "horizontal");
         compare(Layouts.pickMode(cfg(), 300, 300, gu), "vertical");
-        compare(Layouts.pickMode(cfg(), 540, 60, gu), "compact");
+        // inner sizes in; the switch is on the outer size (inner + 2 * padding 14)
+        compare(Layouts.pickMode(cfg(), 540, 40, gu), "compact");
+        compare(Layouts.pickMode(cfg(), 540, 4.5 * 18 - 28 + 1, gu), "horizontal");
+        compare(Layouts.pickMode(cfg(), 540, 4.5 * 18 - 28 - 1, gu), "compact");
+        // outer 263 / 205 = 1.28 is vertical; the inner 235 / 177 = 1.33 alone would be horizontal
+        compare(Layouts.pickMode(cfg(), 235, 177, gu), "vertical");
         compare(Layouts.pickMode(cfg(c => c.layout.mode = "vertical"), 540, 162, gu), "vertical");
         compare(Layouts.pickMode(cfg(c => c.layout.mode = "custom"), 540, 162, gu), "horizontal");
     }
@@ -155,11 +160,19 @@ TestCase {
         compare(v.title, true);
         compare(v.bars, true);
         // compact hides what it hid before (header, album, progress row)
-        const cv = Layouts.resolve(cfg(), 540, 60, gu).visible;
-        compare(cv.header, false);
-        compare(cv.album, false);
-        compare(cv.progress, false);
-        compare(cv.title, true);
+        const cv = Layouts.resolve(cfg(), 540, 40, gu);
+        compare(cv.mode, "compact");
+        compare(cv.visible.header, false);
+        compare(cv.visible.album, false);
+        compare(cv.visible.progress, false);
+        compare(cv.visible.elapsed, false);
+        compare(cv.visible.total, false);
+        compare(cv.visible.title, true);
+        // custom at the same size: only the show flags count
+        const cu = Layouts.resolve(cfg(c => c.layout.mode = "custom"), 540, 40, gu).visible;
+        for (const id of ["header", "album", "progress", "elapsed", "total"])
+            compare(cu[id], true, id);
+        compare(Layouts.resolve(cfg(c => { c.layout.mode = "custom"; c.album.show = false; }), 540, 40, gu).visible.album, false);
     }
 
     function test_textPx() {
